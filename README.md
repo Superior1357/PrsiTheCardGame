@@ -6,7 +6,7 @@
 
 základní implementace:
 
-    program bude s uživatelem hrát hru podle pravidel hry prší (viz. docs/user.md)
+    program bude s uživatelem hrát hru podle pravidel hry prší (viz. docs/rules.md)
     součástí bude jednoduché grafické rozhraní, pomocí kterého bude uživatel s programem hru hrát
 
 rozšířená implementace:
