@@ -1,11 +1,24 @@
 # Zápočtový program
 
 *Tento soubor vhodně upravte. Text psaný kurzívou označuje instrukce pro vás, před odevzdáním ho smažte.*
-___pokus o commit comment____
 
 ## Specifikace
 
 *Sem napište stručnou specifikaci vašeho programu - co váš program dělá (podobně, jako jste mi psali do mailu). Stačí zhruba 1 odstavec.*
+
+základní implementace:
+
+    program bude s uživatelem hrát hru podle pravidel hry prší (viz. docs/user.md)
+    součástí bude jednoduché grafické rozhraní, pomocí kterého bude uživatel s programem hru hrát
+
+rozšířená implementace:
+
+    kouzelné předměty, které uživateli hru pomohou lépe vyhrát
+    možnost nastavení úrovně
+    možnost dohoudnout se s programem na zamíchání balíčku karet
+    ...
+
+-- nejdříve bude implementována základní implementace, rozšířená podle časových možností --
 
 ## Instalace a spuštění
 
