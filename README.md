@@ -1,6 +1,7 @@
 # Zápočtový program
 
 *Tento soubor vhodně upravte. Text psaný kurzívou označuje instrukce pro vás, před odevzdáním ho smažte.*
+___pokus o commit comment____
 
 ## Specifikace
 
