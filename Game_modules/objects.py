@@ -1,13 +1,6 @@
-"""
-indexation of cards (index in these lists == partial id):
-suits = [srdce, zalud, list, kule]
-values = [svrsek, eso, VII, spodek, kral, VIII, IX, X]
 
-id_of_a_card = value_id * 4 + suit_id
-suit_id = id_of_a_card % 4
-value_id = id_of_a_card // 4
-"""
 from numpy import array
+from functions import card_matches
 
 class CardMemorizer:
     """
@@ -15,18 +8,18 @@ class CardMemorizer:
     not 0 = player's id'
     """
     def __init__(self):
-        self.cards = array([0]*64)
+        self.cards = array([0]*32)
 
-    def assign_value(self, value_id, suit_id, value):
-        self.cards[value_id*4 + suit_id] = value
+    def assign_value(self, card_id, value):
+        self.cards[card_id] = value
 
-    def get_value(self, value_id, suit_id):
-        return self.cards[value_id*4 + suit_id]
+    def get_value(self, card_id):
+        return self.cards[card_id]
 
 class Decks:
     def __init__(self):
-        self.cards = array([65]*64)
-        self.top1 = 63 #index of top of deck 1 (indexed from the beginning, higher index == upper card)
+        self.cards = array([32]*32)
+        self.top1 = 31 #index of top of deck 1 (indexed from the beginning, higher index == upper card)
         self.top2 = 0 #index of top of deck 2 (indexed from the end, lower index == upper card)
         self.draw_block = 0 #last index from which we'll draw
         #deck 1 always used for drawing
@@ -42,35 +35,90 @@ class Decks:
         card = self.cards[self.top1]
         if self.top1 == self.draw_block:
             swap_decks()
-        self.top1 = (self.top1 - 1) % 64
+        self.top1 = (self.top1 - 1) % 32
         return card
 
     def put(self, card_id):
-        self.top2 = (self.top2 - 1) % 64
+        self.top2 = (self.top2 - 1) % 32
         self.cards[self.top2] = card_id
 
     def mix(self):
         pass #TODO: implement mixing numbers using number generator
 
-
-
 class Player:
-    def __init__(self, player_id):
+    def __init__(self, player_id, card_memorizer):
         self.player_id = player_id
+        self.card_memorizer = card_memorizer
 
-    def play(self):
+    def play(self, top_card_id):
+        """
+        implemented differently for each player type
+        the player is normally on turn
+        :return: card_id
+        """
         pass
 
-    def defend(self):
+    def defend(self, top_card_id):
+        """
+        implemented differently for each player type
+        the player is on defence (eso, sedma)
+        :param top_card_id:
+        :return: card_id
+        """
         pass
 
-    def draw_cards(self, how_many = 1):
-        pass
+    def draw_card(self, card_id):
+        """
+        implemented differently for each player type
+        :param card_id: which card the player got
+        """
+        self.card_memorizer.assign_value(card_id, self.player_id)
+
+
+
 
 class PCPlayer(Player):
-    def __init__(self, player_id):
-        super().__init__(player_id)
+    #TODO: implement PC player
+    def __init__(self, player_id, card_memorizer):
+        super().__init__(player_id, card_memorizer)
         self.values = array([0]*8)  # occurence of card's id in player's deck
         self.suits = array([0]*4)  # --||--
+
+    def play(self, top_card_id):
+        pass
+
+    def defend(self, top_card_id):
+        pass
+
+class HumanPlayer(Player):
+    def __init__(self, player_id, card_memorizer, gui):
+        super().__init__(player_id, card_memorizer)
+        self.gui = gui
+
+    def play(self, top_card_id):
+        result = self.gui.input_prompt()
+
+        while not card_matches(top_card_id, result):
+            self.gui.incorrect_input()
+            result = self.gui.input_prompt()
+
+        if result != 32: #actually existing card
+            self.gui.remove_card(result)
+        return result
+
+    def defend(self, top_card_id):
+        result = self.gui.input_prompt()
+        while result != 32 and (result // 4 != top_card_id // 4) :
+            self.gui.incorrect_input()
+            result = self.gui.input_prompt()
+
+        if result != 32:
+            self.gui.remove_card(result)
+
+        return result
+
+    def draw_card(self, card_id):
+        self.gui.draw_card(card_id)
+        super().draw_card(card_id)
 
 #TODO: ktery deck bude zrovna videt a ktery ne bude nejaka separatni promenna v main
