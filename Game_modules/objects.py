@@ -1,8 +1,10 @@
 
 from numpy import array
 from functions import card_matches, compute_id
+from gmpy2 import bit_scan1 as bit_scan1
 
 class CardMemorizer:
+    #TODO: reimplement cardmemorizer
     """
     0 = is in a deck
     not 0 = player's id'
@@ -17,8 +19,9 @@ class CardMemorizer:
         return self.cards[card_id]
 
 class Decks:
+    #TODO: reimplement decks
     def __init__(self):
-        self.cards = array([32]*32)
+        self.cards = array([4096]*32)
         self.top1 = 31 #index of top of deck 1 (indexed from the beginning, higher index == upper card)
         self.top2 = 0 #index of top of deck 2 (indexed from the end, lower index == upper card)
         self.draw_block = 0 #last index from which we'll draw
@@ -44,6 +47,7 @@ class Decks:
 
     def mix(self):
         pass #TODO: implement mixing numbers using number generator
+        #https://www.geeksforgeeks.org/generate-a-list-of-random-numbers-without-duplicates-in-python/
 
 class Player:
     def __init__(self, player_id, card_memorizer):
@@ -76,30 +80,39 @@ class Player:
 
 
 class PCPlayer(Player):
-    #TODO: implement PC player
+    #TODO: implement PC player - defend, drawcard
     def __init__(self, player_id, card_memorizer):
         super().__init__(player_id, card_memorizer)
-        self.values = array([0]*8)  # suit_id of any card with this value or 4
-        self.suits = array([8]*4)  # value_id of a card with this suit with the lowest value_id or 8
-        #TODO: what about special encoding? to include also other cards with the same value?
-        #TODO: what about binary numbers? - remeber the number and "offset" - how much *2 square?
+        self.values = [0]*8 #sum of suit_ids of player's cards with this value
+        self.suits = [8]*4 #sum of value_ids of player's cards with this suit
+
     def play(self, top_card_id):
-        value = top_card_id // 4
-        suit = top_card_id % 4
+        top_value_index = bit_scan1(top_card_id & 0x0FF)
+        top_suit_index = bit_scan1(top_card_id & 0xF00) - 8
 
-        best_value = 7
-        best_suit = 4
+        best_value_index= 8
+        best_suit_index = 4
 
-        if self.values[value] != 4:
-            best_suit = self.values[value]
-            best_value = value
-        if self.suits[suit] <= best_value:
-            best_suit = suit
-            best_value = self.suits[suit]
+        if self.suits[top_suit_index] != 0:
+            best_value_index = bit_scan1(self.suits[top_suit_index])
+            best_suit_index = top_suit_index
 
-        #TODO: recompute self.value and self.suits
+        if top_value_index < best_value_index and self.values[top_value_index] != 0:
+            best_value_index = top_value_index
+            best_suit_index = bit_scan1(self.values[top_value_index])
 
-        return compute_id(best_suit, best_value)
+        if best_suit_index != 4:
+            self.clear_card(best_suit_index, best_value_index)
+        elif self.values[7] != 0: #last resort: svrsek
+            best_value_index = 7
+            best_suit_index = bit_scan1(self.values[7])
+            self.clear_card(best_suit_index, best_value_index)
+
+        return compute_id(best_suit_index + 8, best_value_index)
+
+    def clear_card(self, suit_index, value_index):
+        self.values[value_index] = self.values[value_index] & ~(1 << suit_index)
+        self.suits[suit_index] = self.suits[suit_index] & ~(1 << value_index)
 
     def defend(self, top_card_id):
         pass

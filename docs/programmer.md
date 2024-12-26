@@ -7,8 +7,8 @@
     suits = [srdce, zalud, list, kule]
     values = [VII, eso, spodek, kral, VIII, IX, X, svrsek]
     
-    id_of_a_card = value_id * 4 + suit_id
-    suit_id = id_of_a_card % 4
-    value_id = id_of_a_card // 4
-
-    id 64 = no card
+    suit_id = 1 << (suits.index()+8)
+    value_id = 1 << values.index()
+    
+    card_id = suit_id | value_id
+    no_card_id = (1 << 12) | (1 << 8)  == 4352

@@ -4,5 +4,5 @@ def card_matches(top_card_id, checked_card_id):
     else:
         return False
 
-def compute_id(suit_id, value_id):
-    return value_id * 4 + suit_id
+def compute_id(suit_id_log, value_id_log):
+    return (1 << suit_id_log) | value_id_log
