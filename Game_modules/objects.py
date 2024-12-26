@@ -1,6 +1,6 @@
 
 from numpy import array
-from functions import card_matches
+from functions import card_matches, compute_id
 
 class CardMemorizer:
     """
@@ -75,17 +75,31 @@ class Player:
         self.card_memorizer.assign_value(card_id, self.player_id)
 
 
-
-
 class PCPlayer(Player):
     #TODO: implement PC player
     def __init__(self, player_id, card_memorizer):
         super().__init__(player_id, card_memorizer)
-        self.values = array([0]*8)  # occurence of card's id in player's deck
-        self.suits = array([0]*4)  # --||--
-
+        self.values = array([0]*8)  # suit_id of any card with this value or 4
+        self.suits = array([8]*4)  # value_id of a card with this suit with the lowest value_id or 8
+        #TODO: what about special encoding? to include also other cards with the same value?
+        #TODO: what about binary numbers? - remeber the number and "offset" - how much *2 square?
     def play(self, top_card_id):
-        pass
+        value = top_card_id // 4
+        suit = top_card_id % 4
+
+        best_value = 7
+        best_suit = 4
+
+        if self.values[value] != 4:
+            best_suit = self.values[value]
+            best_value = value
+        if self.suits[suit] <= best_value:
+            best_suit = suit
+            best_value = self.suits[suit]
+
+        #TODO: recompute self.value and self.suits
+
+        return compute_id(best_suit, best_value)
 
     def defend(self, top_card_id):
         pass
