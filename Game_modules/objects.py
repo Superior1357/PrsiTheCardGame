@@ -1,27 +1,13 @@
 
-from numpy import array
+import array
+#TODO: implement arrays instead of lists
 from functions import card_matches, compute_id
 from gmpy2 import bit_scan1 as bit_scan1
 
-class CardMemorizer:
-    #TODO: reimplement cardmemorizer
-    """
-    0 = is in a deck
-    not 0 = player's id'
-    """
-    def __init__(self):
-        self.cards = array([0]*32)
-
-    def assign_value(self, card_id, value):
-        self.cards[card_id] = value
-
-    def get_value(self, card_id):
-        return self.cards[card_id]
-
 class Decks:
-    #TODO: reimplement decks
+    #TODO: implement the rest of decks
     def __init__(self):
-        self.cards = array([4096]*32)
+        self.cards = [4352]*32
         self.top1 = 31 #index of top of deck 1 (indexed from the beginning, higher index == upper card)
         self.top2 = 0 #index of top of deck 2 (indexed from the end, lower index == upper card)
         self.draw_block = 0 #last index from which we'll draw
@@ -50,9 +36,8 @@ class Decks:
         #https://www.geeksforgeeks.org/generate-a-list-of-random-numbers-without-duplicates-in-python/
 
 class Player:
-    def __init__(self, player_id, card_memorizer):
+    def __init__(self, player_id):
         self.player_id = player_id
-        self.card_memorizer = card_memorizer
 
     def play(self, top_card_id):
         """
@@ -76,13 +61,12 @@ class Player:
         implemented differently for each player type
         :param card_id: which card the player got
         """
-        self.card_memorizer.assign_value(card_id, self.player_id)
+        pass
 
 
 class PCPlayer(Player):
-    #TODO: implement PC player - defend, drawcard
-    def __init__(self, player_id, card_memorizer):
-        super().__init__(player_id, card_memorizer)
+    def __init__(self, player_id):
+        super().__init__(player_id)
         self.values = [0]*8 #sum of suit_ids of player's cards with this value
         self.suits = [8]*4 #sum of value_ids of player's cards with this suit
 
@@ -90,7 +74,7 @@ class PCPlayer(Player):
         top_value_index = bit_scan1(top_card_id & 0x0FF)
         top_suit_index = bit_scan1(top_card_id & 0xF00) - 8
 
-        best_value_index= 8
+        best_value_index = 8
         best_suit_index = 4
 
         if self.suits[top_suit_index] != 0:
@@ -111,15 +95,28 @@ class PCPlayer(Player):
         return compute_id(best_suit_index + 8, best_value_index)
 
     def clear_card(self, suit_index, value_index):
-        self.values[value_index] = self.values[value_index] & ~(1 << suit_index)
-        self.suits[suit_index] = self.suits[suit_index] & ~(1 << value_index)
+        self.values[value_index] -= (1 << suit_index)
+        self.suits[suit_index] -= (1 << value_index)
+
+    def draw_card(self, card_id):
+        value_id = card_id & 0x0FF
+        suit_id_reduction = (card_id & 0xF00) >> 8
+        self.suits[bit_scan1(suit_id_reduction)] |= value_id
+        self.values[bit_scan1(value_id)] |= suit_id_reduction
 
     def defend(self, top_card_id):
-        pass
+        value_id_index = bit_scan1((top_card_id & 0x0FF))
+        if self.values[value_id_index] != 0:
+            suit_id_index = bit_scan1(self.values[value_id_index])
+            self.clear_card(suit_id_index, value_id_index)
+
+            return compute_id(suit_id_index + 8, value_id_index)
+        else:
+            return 4352
 
 class HumanPlayer(Player):
-    def __init__(self, player_id, card_memorizer, gui):
-        super().__init__(player_id, card_memorizer)
+    def __init__(self, player_id, gui):
+        super().__init__(player_id)
         self.gui = gui
 
     def play(self, top_card_id):
@@ -129,23 +126,20 @@ class HumanPlayer(Player):
             self.gui.incorrect_input()
             result = self.gui.input_prompt()
 
-        if result != 32: #actually existing card
+        if result != 4352: #actually existing card
             self.gui.remove_card(result)
         return result
 
     def defend(self, top_card_id):
         result = self.gui.input_prompt()
-        while result != 32 and (result // 4 != top_card_id // 4) :
+        while result != 4352 and (result & 0x0FF) != (top_card_id & 0x0FF) :
             self.gui.incorrect_input()
             result = self.gui.input_prompt()
 
-        if result != 32:
+        if result != 4352:
             self.gui.remove_card(result)
 
         return result
 
     def draw_card(self, card_id):
         self.gui.draw_card(card_id)
-        super().draw_card(card_id)
-
-#TODO: ktery deck bude zrovna videt a ktery ne bude nejaka separatni promenna v main

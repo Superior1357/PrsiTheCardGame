@@ -1,2 +1,1 @@
-a = 0x12
-print(a & (~0x10))
+#TODO: ktery deck bude zrovna videt a ktery ne bude nejaka separatni promenna v main
