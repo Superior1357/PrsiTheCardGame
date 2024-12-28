@@ -1,16 +1,18 @@
 
 import array
 #TODO: implement arrays instead of lists
-from functions import card_matches, compute_id
+from Game_modules.functions import card_matches, compute_id
 from gmpy2 import bit_scan1 as bit_scan1
+from random import shuffle
 
 class Decks:
     #TODO: implement the rest of decks
     def __init__(self):
-        self.cards = [4352]*32
+        self.cards = [compute_id(suit_log, value_log) for suit_log in range(8,12) for value_log in range(8)]
+        shuffle(self.cards)
         self.top1 = 31 #index of top of deck 1 (indexed from the beginning, higher index == upper card)
         self.top2 = 0 #index of top of deck 2 (indexed from the end, lower index == upper card)
-        self.draw_block = 0 #last index from which we'll draw
+        self.draw_block = 1 #last index from which we'll draw
         #deck 1 always used for drawing
 
     def draw(self):
@@ -19,7 +21,8 @@ class Decks:
 
         def swap_decks():
             # TODO: ask about mixing of cards
-            self.draw_block = self.top2
+            self.draw_block = (self.top2 + 1) % 32
+            self.mix()
 
         card = self.cards[self.top1]
         if self.top1 == self.draw_block:
@@ -32,8 +35,19 @@ class Decks:
         self.cards[self.top2] = card_id
 
     def mix(self):
-        pass #TODO: implement mixing numbers using number generator
-        #https://www.geeksforgeeks.org/generate-a-list-of-random-numbers-without-duplicates-in-python/
+        #all cards must be in deck 1 (except for top2 - that one stays in deck2)
+        mixed_sequence = []
+        if self.draw_block <= self.top1:
+            mixed_sequence.extend(self.cards[self.draw_block:self.top1+1])
+        else:
+            mixed_sequence.extend(self.cards[self.draw_block:] + self.cards[:self.top1+1])
+
+        shuffle(mixed_sequence)
+        self.cards = [self.cards[self.top2]] + mixed_sequence + [4352]*(31-len(mixed_sequence))
+        self.top1 = len(mixed_sequence)
+        self.top2 = 0
+        self.draw_block = 1
+
 
 class Player:
     def __init__(self, player_id):
@@ -68,7 +82,7 @@ class PCPlayer(Player):
     def __init__(self, player_id):
         super().__init__(player_id)
         self.values = [0]*8 #sum of suit_ids of player's cards with this value
-        self.suits = [8]*4 #sum of value_ids of player's cards with this suit
+        self.suits = [0]*4 #sum of value_ids of player's cards with this suit
 
     def play(self, top_card_id):
         top_value_index = bit_scan1(top_card_id & 0x0FF)
