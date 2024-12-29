@@ -1,1 +1,59 @@
 #TODO: ktery deck bude zrovna videt a ktery ne bude nejaka separatni promenna v main
+
+from Game_modules.functions import *
+from Game_modules.objects import *
+
+d = Decks()
+players = [PCPlayer(0), PCPlayer(1)]
+
+for player in players:
+    for _ in range(4):
+        player.draw_card(d.draw())
+
+on_turn = 1
+top_card_id = d.get_top_id()
+defending = False
+accumulation_of_7 = 0
+
+while players[on_turn].number_of_cards != 0:
+    on_turn = (on_turn + 1) % 2
+    print("player", on_turn, "is on turn |||", "top card - ", end="")
+    print_suit_value(top_card_id)
+    if not defending:
+        result = players[on_turn].play(top_card_id)
+        if result != 4352:
+            d.put(result)
+            top_card_id = result
+            if top_card_id & 0x0FF <= 2:
+                defending = True
+                if top_card_id & 0x0FF == 1:
+                    accumulation_of_7 += 1
+
+        else:
+            players[on_turn].draw_card(d.draw())
+
+    else:
+        result = players[on_turn].defend(top_card_id)
+        if result != 4352:
+            d.put(result)
+            top_card_id = result
+            if accumulation_of_7 > 0:
+                accumulation_of_7 += 1
+
+        else: #poor being
+            if accumulation_of_7 > 0:
+                for _ in range(accumulation_of_7*2):
+                    players[on_turn].draw_card(d.draw())
+                accumulation_of_7 = 0
+            """
+            else: #player is skipped on turn
+                pass
+            """
+
+            defending = False #for the next player
+
+print("finalni karta je: ", end="")
+print_suit_value(top_card_id)
+
+print("the winnwer is ", on_turn)
+#TODO: add e.g. game log (after graphics implementation)
