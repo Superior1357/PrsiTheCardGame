@@ -17,3 +17,5 @@ class Graphics_Interface:
 
     def remove_card(self, card_id):
         pass
+    def what_suit_for_svrsek(self):
+        pass
