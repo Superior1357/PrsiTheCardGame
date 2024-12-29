@@ -1,7 +1,7 @@
 
 import array
 #TODO: implement arrays instead of lists
-from Game_modules.functions import card_matches, compute_id
+from Game_modules.functions import card_matches, compute_id, print_suit_value
 from gmpy2 import bit_scan1 as bit_scan1
 from random import shuffle
 
@@ -34,6 +34,9 @@ class Decks:
         self.top2 = (self.top2 - 1) % 32
         self.cards[self.top2] = card_id
 
+    def get_top_id(self):
+        return self.cards[self.top2]
+
     def mix(self):
         #all cards must be in deck 1 (except for top2 - that one stays in deck2)
         mixed_sequence = []
@@ -52,6 +55,7 @@ class Decks:
 class Player:
     def __init__(self, player_id):
         self.player_id = player_id
+        self.number_of_cards = 0
 
     def play(self, top_card_id):
         """
@@ -75,8 +79,7 @@ class Player:
         implemented differently for each player type
         :param card_id: which card the player got
         """
-        pass
-
+        self.number_of_cards += 1
 
 class PCPlayer(Player):
     def __init__(self, player_id):
@@ -101,7 +104,7 @@ class PCPlayer(Player):
 
         if best_suit_index != 4:
             self.clear_card(best_suit_index, best_value_index)
-        elif self.values[7] != 0: #last resort: svrsek
+        elif self.values[7] != 0: #last resort: svrsek #TODO: ask for its following suit
             best_value_index = 7
             best_suit_index = bit_scan1(self.values[7])
             self.clear_card(best_suit_index, best_value_index)
@@ -111,12 +114,16 @@ class PCPlayer(Player):
     def clear_card(self, suit_index, value_index):
         self.values[value_index] -= (1 << suit_index)
         self.suits[suit_index] -= (1 << value_index)
+        self.number_of_cards -= 1
 
     def draw_card(self, card_id):
+        super().draw_card(card_id)
         value_id = card_id & 0x0FF
         suit_id_reduction = (card_id & 0xF00) >> 8
         self.suits[bit_scan1(suit_id_reduction)] |= value_id
         self.values[bit_scan1(value_id)] |= suit_id_reduction
+        print("player ", self.player_id, "drawing - ", end="")
+        print_suit_value(card_id)
 
     def defend(self, top_card_id):
         value_id_index = bit_scan1((top_card_id & 0x0FF))
@@ -142,6 +149,7 @@ class HumanPlayer(Player):
 
         if result != 4352: #actually existing card
             self.gui.remove_card(result)
+            self.number_of_cards -= 1
         return result
 
     def defend(self, top_card_id):
@@ -152,8 +160,10 @@ class HumanPlayer(Player):
 
         if result != 4352:
             self.gui.remove_card(result)
+            self.number_of_cards -= 1
 
         return result
 
     def draw_card(self, card_id):
+        super().draw_card(card_id)
         self.gui.draw_card(card_id)

@@ -1,6 +1,6 @@
 class Graphics_Interface:
     def __init__(self):
-        pass
+        self.card_list = []
     def input_prompt(self):
         res = int(input().strip())
         return res
