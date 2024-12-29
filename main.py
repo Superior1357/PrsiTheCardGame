@@ -22,13 +22,15 @@ while players[on_turn].number_of_cards != 0:
     if not defending:
         result = players[on_turn].play(top_card_id)
         if result != 4352:
-            d.put(result)
-            top_card_id = result
-            if top_card_id & 0x0FF <= 2:
+            d.put(result) #also show to guis
+            if result & 0x0FF <= 2:
                 defending = True
-                if top_card_id & 0x0FF == 1:
+                if result & 0x0FF == 0x001:
                     accumulation_of_7 += 1
+            elif result & 0x0FF == 0x080: #svrsek
+                result = players[on_turn].ask_about_svrsek() #inform guis that the card behaves like this
 
+            top_card_id = result
         else:
             players[on_turn].draw_card(d.draw())
 
@@ -55,5 +57,5 @@ while players[on_turn].number_of_cards != 0:
 print("finalni karta je: ", end="")
 print_suit_value(top_card_id)
 
-print("the winnwer is ", on_turn)
+print("the winner is ", on_turn)
 #TODO: add e.g. game log (after graphics implementation)

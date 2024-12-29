@@ -53,6 +53,7 @@ class Decks:
 
 
 class Player:
+    #TODO: implement "general ui" for both human players and pc players (if it makes any sense)
     def __init__(self, player_id):
         self.player_id = player_id
         self.number_of_cards = 0
@@ -73,6 +74,15 @@ class Player:
         :return: card_id
         """
         pass
+
+    def ask_about_svrsek(self):
+        """
+
+        :return: card_id
+        """
+        pass
+
+
 
     def draw_card(self, card_id):
         """
@@ -104,7 +114,7 @@ class PCPlayer(Player):
 
         if best_suit_index != 4:
             self.clear_card(best_suit_index, best_value_index)
-        elif self.values[7] != 0: #last resort: svrsek #TODO: ask for its following suit
+        elif self.values[7] != 0: #last resort: svrsek #TODO: should be used more tactically (not as a last resort) - the same for other cards
             best_value_index = 7
             best_suit_index = bit_scan1(self.values[7])
             self.clear_card(best_suit_index, best_value_index)
@@ -134,6 +144,12 @@ class PCPlayer(Player):
             return compute_id(suit_id_index + 8, value_id_index)
         else:
             return 4352
+
+    def ask_about_svrsek(self):
+        for value_index in range(8):
+            if self.values[value_index] != 0:
+                return compute_id(bit_scan1(self.values[value_index]) + 8, 7)
+        return  compute_id(8, 7) #the player has no cards, let's return srdce!
 
 class HumanPlayer(Player):
     def __init__(self, player_id, gui):
@@ -167,3 +183,6 @@ class HumanPlayer(Player):
     def draw_card(self, card_id):
         super().draw_card(card_id)
         self.gui.draw_card(card_id)
+
+    def ask_about_svrsek(self):
+        return self.gui.what_suit_for_svrsek()
