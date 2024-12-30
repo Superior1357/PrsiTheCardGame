@@ -2,9 +2,10 @@
 
 from Game_modules.functions import *
 from Game_modules.objects import *
+from Graphics_modules.Objects import Primitive_Graphics_Interface
 
 d = Decks()
-players = [PCPlayer(0), PCPlayer(1)]
+players = [PCPlayer(0), HumanPlayer(1, Primitive_Graphics_Interface())]
 
 for player in players:
     for _ in range(4):
@@ -19,16 +20,22 @@ while players[on_turn].number_of_cards != 0:
     on_turn = (on_turn + 1) % 2
     print("player", on_turn, "is on turn |||", "top card - ", end="")
     print_suit_value(top_card_id)
+    print("")
     if not defending:
         result = players[on_turn].play(top_card_id)
         if result != 4352:
             d.put(result) #also show to guis
+            for player in players:
+                player.update_top_gui(result)
+
             if result & 0x0FF <= 2:
                 defending = True
                 if result & 0x0FF == 0x001:
                     accumulation_of_7 += 1
             elif result & 0x0FF == 0x080: #svrsek
                 result = players[on_turn].ask_about_svrsek() #inform guis that the card behaves like this
+                for player in players:
+                    player.show_true_suit(result)
 
             top_card_id = result
         else:
@@ -38,6 +45,9 @@ while players[on_turn].number_of_cards != 0:
         result = players[on_turn].defend(top_card_id)
         if result != 4352:
             d.put(result)
+            for player in players:
+                player.update_top_gui(result)
+
             top_card_id = result
             if accumulation_of_7 > 0:
                 accumulation_of_7 += 1
@@ -56,6 +66,6 @@ while players[on_turn].number_of_cards != 0:
 
 print("finalni karta je: ", end="")
 print_suit_value(top_card_id)
-
+print("")
 print("the winner is ", on_turn)
 #TODO: add e.g. game log (after graphics implementation)
