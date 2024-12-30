@@ -82,14 +82,21 @@ class Player:
         """
         pass
 
-
-
     def draw_card(self, card_id):
         """
         implemented differently for each player type
         :param card_id: which card the player got
         """
         self.number_of_cards += 1
+
+    def update_top_gui(self, topcard_id):
+        pass
+
+    def show_true_suit(self, topcard_id):
+        """
+        because of svrsek
+        """
+        pass
 
 class PCPlayer(Player):
     def __init__(self, player_id):
@@ -132,8 +139,7 @@ class PCPlayer(Player):
         suit_id_reduction = (card_id & 0xF00) >> 8
         self.suits[bit_scan1(suit_id_reduction)] |= value_id
         self.values[bit_scan1(value_id)] |= suit_id_reduction
-        print("player ", self.player_id, "drawing - ", end="")
-        print_suit_value(card_id)
+        print("player ", self.player_id, "is drawing a card")
 
     def defend(self, top_card_id):
         value_id_index = bit_scan1((top_card_id & 0x0FF))
@@ -182,7 +188,8 @@ class HumanPlayer(Player):
 
     def draw_card(self, card_id):
         super().draw_card(card_id)
+        print("player ", self.player_id, "is drawing a card")
         self.gui.draw_card(card_id)
 
     def ask_about_svrsek(self):
-        return self.gui.what_suit_for_svrsek()
+        return compute_id(self.gui.what_suit_for_svrsek(), 7)

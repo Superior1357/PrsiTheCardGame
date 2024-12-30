@@ -1,6 +1,6 @@
 import gmpy2
 def card_matches(top_card_id, checked_card_id):
-    if checked_card_id == 4352 or (checked_card_id & 0x0FF) == (top_card_id & 0x0FF) \
+    if checked_card_id == 4352 or (checked_card_id & 0x0FF == 0x080) or (checked_card_id & 0x0FF) == (top_card_id & 0x0FF) \
         or (checked_card_id & 0xF00) == (top_card_id & 0xF00):
         return True
     else:
@@ -12,5 +12,5 @@ def compute_id(suit_id_log, value_id_log):
 def print_suit_value(card_id):
     suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule"]
     values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek"]
-    print("suit: ", suits[gmpy2.bit_scan1(card_id & 0xF00)], "value: ", values[gmpy2.bit_scan1(card_id & 0x0FF)])
+    print("suit: ", suits[gmpy2.bit_scan1(card_id & 0xF00)], "| value: ", values[gmpy2.bit_scan1(card_id & 0x0FF)], end="")
 
