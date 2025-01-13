@@ -1,5 +1,10 @@
-from Game_modules.functions import print_suit_value
-import tkinter
+from gmpy2 import bit_scan1
+
+from Game_modules.functions import print_suit_value, compute_linear_id, compute_id
+from PIL import Image, ImageTk
+from Graphics_modules.functions import *
+
+from tkinter_main import player_cards
 
 """
 GUI should at least contain an implementation of the following functions:
@@ -66,3 +71,138 @@ class Graphical_Interface:
         :return: answer from the player
         """
         pass
+
+
+class ImgAchiever:
+    def __init__(self, pics_path, x_size, y_size, back_name = "back.png", pics_format = ".jpg"):
+        self.images = [
+            ImageTk.PhotoImage(Image.open(pics_path + "/" + str(1 << (8 + j)) + "/" + str(1 << i) + pics_format).resize(x_size, y_size)) \
+            for j in range(4) for i in range(8)
+        ]
+        self.images.append(ImageTk.PhotoImage(Image.open(pics_path + "/" + back_name).resize(x_size, y_size))) #adding back of cards
+
+    def get_image(self, bit_id = 0x00, linear_id = 0):
+        if linear_id != 0:
+            return self.images[32]
+        else:
+            return self.images[compute_linear_id(bit_id)]
+
+    def get_back(self):
+        return self.images[32]
+
+class TkinterGUI1:
+    def __init__(self, oponent, card_decks, img_achiever, root, screen_width, screen_height, x_border = 0, y_border = 0):
+        #gui variables:
+        self.img_achiever = img_achiever
+        self.root = root
+        self.card_buttons = [root.Button() for _ in range(8)]
+        self.top_card_button = root.Button()
+        self.draw_button = root.Button()
+        self.player_cards = [0x00] * 4 #for every suit: which values the player has
+        self.current_suit = 0x000
+        self.selected_card = None
+        self.input_needed = True #False if the player is supposed to do nothing
+        self.tasks_pending = 0x00 #which proccesses are on go, if 0, then the player is not obliged to do anything particular
+        #TODO: implement a label that tells the player what he's supposed to do
+
+        #game variables:
+        self.oponent = oponent
+        self.card_decks = card_decks
+        self.top_card = self.card_decks.draw()
+        self.cards_to_draw = 4
+        self.defending = False
+
+        #TODO: implement a popup window that starts the run, which will do the rest
+
+    def change_shown_suit(self, suit):
+        """
+        proccess_id not needed, probably!!!
+        shows desired suits
+        :param suit: desired suit (NOT log, really suit)
+        :return:
+        """
+        #TODO: check, if there are no bugs
+        if self.tasks_pending & 0x01 == 0x00: #the player is currently not drawing a card
+            self.unchoose_card() #input provided is not actual anymore
+            suit_linear = bit_scan1(suit >> 8)
+            cards = self.player_cards[suit_linear]
+            for i in range(8):
+                button = self.player_cards[i]
+                if cards & (1 << i) != 0x00:
+                    button.config(image=self.img_achiever.get_image(bit_id= suit | (1 << i)))
+                    button.place(x=compute_x(i, self.x_border, self.screen_width), y=compute_y_down(self.y_border, self.screen_height))
+                else:
+                    button.place_forget()
+
+            self.current_suit = suit
+            self.root.update_idletasks()  # to refresh all the cards
+
+
+    def choose_card(self, value):
+        """
+        :param value: card of which value has been chosen
+        :return: could mark a card as selected, changes self.selected_card to this card's id
+        """
+        self.selected_card = self.current_suit | value
+
+    def unchoose_card(self):
+        self.selected_card = None
+
+    def question(self):
+        """
+        ask the player about sth.
+        :return:
+        """
+
+    def put_card(self):
+        """
+        check if it's legal to use the self.selected_card, use it, or warn the player
+        :return: True if successful, False if not
+        """
+        if self.selected_card:
+            #add sth. like check_on_choice (viz. main.py!!!)
+            self.unchoose_card()
+            if self.input_needed and self.tasks_pending == 0x00:
+                if not self.defending:
+                    pass
+                else:
+                    pass
+        else:
+            pass #could add sth. like "please, choose a card"
+
+    def draw_card(self):
+        """
+        the player draw wants to draw a card:
+        show the card on the top, then make him click again (so that he knows what he got)
+        """
+        if self.tasks_pending & 0x01 == 0x00:
+            if self.input_needed and self.tasks_pending & 0x04 == 0x00: #let's 4 be eso
+                self.unchoose_card()
+                card = self.card_decks.draw()
+                suit_linear = bit_scan1(card >> 8)
+                self.draw_button.config(image=self.img_achiever.get_image(bit_id= card))
+                self.change_shown_suit(card)
+                self.tasks_pending |= 0x01
+
+                self.player_cards[suit_linear] |= card & 0x0FF
+
+        else: #the player has clicked the button again, let's update
+            self.tasks_pending &= 0xFE
+            self.draw_button.config(image=self.img_achiever.get_back())
+            self.change_shown_suit(self.current_suit)
+
+
+
+
+
+    def run(self):
+        """
+        the beggining of game - every player is drawing four cards
+        run after clicking on the popup window at the beggining of the game
+        also specifying, who's starting
+        :return:
+        """
+        pass
+
+    def mainloop(self):
+        self.root.mainloop()

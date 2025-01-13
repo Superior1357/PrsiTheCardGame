@@ -12,3 +12,7 @@
     
     card_id = suit_id | value_id
     no_card_id = (1 << 12) | (1 << 8)  == 4352
+
+**zdroj obrázků:**
+    
+    https://www.oranzovestranky.cz/mariasky.php

@@ -5,7 +5,7 @@ from Game_modules.objects import *
 from Graphics_modules.Objects import Primitive_Graphics_Interface
 
 d = Decks()
-players = [PCPlayer(0), HumanPlayer(1, Primitive_Graphics_Interface())]
+players = [PCPlayer(0), PCPlayer(1)]
 
 for player in players:
     for _ in range(4):
@@ -68,4 +68,5 @@ print("finalni karta je: ", end="")
 print_suit_value(top_card_id)
 print("")
 print("the winner is ", on_turn)
-#TODO: add e.g. game log (after graphics implementation)
+#TODO: remake it so that it is compatible with tkinter
+#TODO:(add game log)
