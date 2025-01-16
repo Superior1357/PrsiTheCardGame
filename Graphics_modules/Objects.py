@@ -1,10 +1,8 @@
 from gmpy2 import bit_scan1
 
-from Game_modules.functions import print_suit_value, compute_linear_id, compute_id
+from Game_modules.functions import print_suit_value, compute_linear_id, compute_id, card_matches
 from PIL import Image, ImageTk
 from Graphics_modules.functions import *
-
-from tkinter_main import player_cards
 
 """
 GUI should at least contain an implementation of the following functions:
@@ -75,11 +73,13 @@ class Graphical_Interface:
 
 class ImgAchiever:
     def __init__(self, pics_path, x_size, y_size, back_name = "back.png", pics_format = ".jpg"):
-        self.images = [
-            ImageTk.PhotoImage(Image.open(pics_path + "/" + str(1 << (8 + j)) + "/" + str(1 << i) + pics_format).resize(x_size, y_size)) \
-            for j in range(4) for i in range(8)
-        ]
-        self.images.append(ImageTk.PhotoImage(Image.open(pics_path + "/" + back_name).resize(x_size, y_size))) #adding back of cards
+        self.images = []
+
+        for j in range(4):
+            for i in range(8):
+                self.images.append(ImageTk.PhotoImage(Image.open(pics_path + "/" + str(1 << (8 + j)) + "/" + str(1 << i) + pics_format).resize((x_size, y_size))))
+
+        self.images.append(ImageTk.PhotoImage(Image.open(pics_path + "/" + back_name).resize((x_size, y_size)))) #adding back of cards
 
     def get_image(self, bit_id = 0x00, linear_id = 0):
         if linear_id != 0:
@@ -91,24 +91,23 @@ class ImgAchiever:
         return self.images[32]
 
 class TkinterGUI1:
-    def __init__(self, oponent, card_decks, img_achiever, root, screen_width, screen_height, x_border = 0, y_border = 0):
+    def __init__(self, opponent, card_decks, img_achiever, root, tkin, screen_width, screen_height, x_border = 0, y_border = 0):
         #gui variables:
         self.img_achiever = img_achiever
         self.root = root
         self.card_buttons = [root.Button() for _ in range(8)]
         self.top_card_button = root.Button()
         self.draw_button = root.Button()
-        self.player_cards = [0x00] * 4 #for every suit: which values the player has
+        self.player_cards = [0x000] * 4 #for every suit: which values the player has
         self.current_suit = 0x000
         self.selected_card = None
         self.input_needed = True #False if the player is supposed to do nothing
         self.tasks_pending = 0x00 #which proccesses are on go, if 0, then the player is not obliged to do anything particular
         #TODO: implement a label that tells the player what he's supposed to do
-
         #game variables:
-        self.oponent = oponent
+        self.opponent = opponent
         self.card_decks = card_decks
-        self.top_card = self.card_decks.draw()
+        self.top_card = self.card_decks.get_top_id()
         self.cards_to_draw = 4
         self.defending = False
 
@@ -150,25 +149,112 @@ class TkinterGUI1:
 
     def question(self):
         """
-        ask the player about sth.
+        ask the player about sth - choosing suit for svrsek, passing while not having an eso
         :return:
         """
+        pass
+
+
 
     def put_card(self):
         """
         check if it's legal to use the self.selected_card, use it, or warn the player
         :return: True if successful, False if not
         """
-        if self.selected_card:
+
+
+        card = self.selected_card
+        if card:
             #add sth. like check_on_choice (viz. main.py!!!)
             self.unchoose_card()
-            if self.input_needed and self.tasks_pending == 0x00:
+            if self.input_needed and self.tasks_pending & 0xFB == 0x00: #eso or nothing else
                 if not self.defending:
-                    pass
+                    if card_matches(self.top_card, card):
+                        self.put_and_set(card, player = self)
+                    """
+                    else:
+                        print("worng input")
+                    """
                 else:
-                    pass
+                    if card & 0x0FF == self.top_card & 0x0FF and self.tasks_pending & 0x02 == 0x00: #the player is not supposed to draw several cards
+                        self.put_and_set(card, player = self)
+                    """
+                    else:
+                        print("wrong input, defending")
+                    """
         else:
             pass #could add sth. like "please, choose a card"
+
+    def put_and_set(self, card_id, player):
+        """
+        insert card to decks and delete from gui, change values and let the opponent play
+        :param card_id:
+        :param player: who is putting the card
+        :return:
+        """
+        self.input_needed = False
+        self.tasks_pending = self.tasks_pending | 0x08 #0x08 == putting a card
+
+        self.card_decks.put(card_id)
+        self.top_card = card_id
+
+        self.top_card_button.config(image = self.img_achiever.get_image(bit_id= card_id))
+
+
+        # TODO: esa, svrsky, poresit
+        value = card_id & 0x0FF
+
+        if player == self:
+            linear_suit = bit_scan1(card_id >> 8)
+            self.player_cards[linear_suit] -= value #getting rid of this card
+            self.change_shown_suit(card_id & 0xF00)
+
+        if value <= 2: #eso or sedma
+            self.defending = True
+            if value == 0x001:
+                self.cards_to_draw += 2
+            else:
+                self.tasks_pending |= 0x04
+
+        elif value == 0x080: #svrsek
+            pass #ask the player
+
+        self.tasks_pending &= 0xF7 #putting of card ended
+        self.opponent_play(player)
+
+    def opponent_play(self, player):
+        """
+
+        :param player: the player who has just played
+        :return:
+        """
+
+        if player == self: #let the opponent play!
+            if not self.defending:
+                result = self.opponent.play(self.top_card)
+                if result != 4352:
+                    self.put_and_set(result, player = self.opponent)
+                else:
+                    self.opponent.draw_card(self.card_decks.draw())
+                    self.opponent_play(self.opponent)
+            else: #defending
+                result = self.opponent.defend(self.top_card)
+                if result != 4352:
+                    self.put_and_set(result, player = self.opponent)
+                else:
+                    self.defending = False
+                    if self.tasks_pending & 0x04 != 0x00: #it's eso
+                        self.tasks_pending -= 0x04
+                    else: #it's 7
+                        for _ in range(self.cards_to_draw):
+                            self.opponent.draw_card(self.card_decks.draw())
+                        self.cards_to_draw = 0
+
+                    self.opponent_play(self.opponent)
+
+        else: #the self.oppponent has just played
+            self.input_needed = True
+
 
     def draw_card(self):
         """
@@ -189,7 +275,15 @@ class TkinterGUI1:
         else: #the player has clicked the button again, let's update
             self.tasks_pending &= 0xFE
             self.draw_button.config(image=self.img_achiever.get_back())
+            if self.cards_to_draw > 0:
+                self.tasks_pending |= 0x02
+                self.cards_to_draw -= 1
+                if self.cards_to_draw == 0: #kdyz bude jen 1, odstranime self.tasks =0X02
+                    self.tasks_pending &= 0xFD
+                    self.defending = False
             self.change_shown_suit(self.current_suit)
+            if self.cards_to_draw == 0:
+                self.opponent_play(self)
 
 
 
@@ -202,7 +296,8 @@ class TkinterGUI1:
         also specifying, who's starting
         :return:
         """
-        pass
+        self.tasks_pending |= 0x02
+
 
     def mainloop(self):
         self.root.mainloop()
