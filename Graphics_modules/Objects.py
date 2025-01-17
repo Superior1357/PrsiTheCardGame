@@ -73,17 +73,15 @@ class Graphical_Interface:
 
 class ImgAchiever:
     def __init__(self, pics_path, x_size, y_size, back_name = "back.png", pics_format = ".jpg"):
-        self.images = []
-
-        for j in range(4):
-            for i in range(8):
-                self.images.append(ImageTk.PhotoImage(Image.open(pics_path + "/" + str(1 << (8 + j)) + "/" + str(1 << i) + pics_format).resize((x_size, y_size))))
-
+        self.images = [
+            ImageTk.PhotoImage(Image.open(pics_path + "/" + str(1 << (8 + j)) + "/" + str(1 << i) + pics_format).resize((x_size, y_size))) \
+            for j in range(4) for i in range(8)
+    ]
         self.images.append(ImageTk.PhotoImage(Image.open(pics_path + "/" + back_name).resize((x_size, y_size)))) #adding back of cards
 
     def get_image(self, bit_id = 0x00, linear_id = 0):
         if linear_id != 0:
-            return self.images[32]
+            return self.images[linear_id]
         else:
             return self.images[compute_linear_id(bit_id)]
 
@@ -95,10 +93,23 @@ class TkinterGUI1:
         #gui variables:
         self.img_achiever = img_achiever
         self.root = root
-        self.card_buttons = [root.Button() for _ in range(8)]
-        self.top_card_button = root.Button()
-        self.draw_button = root.Button()
+        self.x_border = x_border
+        self.y_border = y_border
+        self.screen_width = screen_width
+        self.screen_height = screen_height
+        suit = ["srdce", "zaludy", "listy", "kule"]
+        self.card_buttons = [tkin.Button(root) for _ in range(8)]
+        self.top_card_button = tkin.Button(root)
+        self.draw_button = tkin.Button(root, image = img_achiever.get_back(), command = self.draw_card)
         self.player_cards = [0x000] * 4 #for every suit: which values the player has
+        self.change_buttons = []
+
+        #no comment, just tkinter:
+        self.change_buttons.append(tkin.Button(root, text=suit[0], command=lambda: self.change_shown_suit(1 << (8 + 0))))
+        self.change_buttons.append(tkin.Button(root, text=suit[1], command=lambda: self.change_shown_suit(1 << (8 + 1))))
+        self.change_buttons.append(tkin.Button(root, text=suit[2], command=lambda: self.change_shown_suit(1 << (8 + 2))))
+        self.change_buttons.append(tkin.Button(root, text=suit[3], command=lambda: self.change_shown_suit(1 << (8 + 3))))
+
         self.current_suit = 0x000
         self.selected_card = None
         self.input_needed = True #False if the player is supposed to do nothing
@@ -111,8 +122,14 @@ class TkinterGUI1:
         self.cards_to_draw = 4
         self.defending = False
 
-        #TODO: implement a popup window that starts the run, which will do the rest
+        self.draw_button.place(x= compute_x(4, x_border, screen_width), y=compute_y_center(y_border, screen_height))
+        self.top_card_button.config(image=img_achiever.get_image(self.top_card))
+        self.top_card_button.place(x = compute_x(3, x_border, screen_width), y = compute_y_center(y_border, screen_height))
 
+        for i in range(4):
+            self.change_buttons[i].place(x = 70*i, y = compute_y_center(y_border, screen_height))
+
+        #TODO: implement a popup window that starts the run, which will do the rest
     def change_shown_suit(self, suit):
         """
         proccess_id not needed, probably!!!
@@ -126,7 +143,7 @@ class TkinterGUI1:
             suit_linear = bit_scan1(suit >> 8)
             cards = self.player_cards[suit_linear]
             for i in range(8):
-                button = self.player_cards[i]
+                button = self.card_buttons[i]
                 if cards & (1 << i) != 0x00:
                     button.config(image=self.img_achiever.get_image(bit_id= suit | (1 << i)))
                     button.place(x=compute_x(i, self.x_border, self.screen_width), y=compute_y_down(self.y_border, self.screen_height))
@@ -161,8 +178,6 @@ class TkinterGUI1:
         check if it's legal to use the self.selected_card, use it, or warn the player
         :return: True if successful, False if not
         """
-
-
         card = self.selected_card
         if card:
             #add sth. like check_on_choice (viz. main.py!!!)
@@ -267,27 +282,23 @@ class TkinterGUI1:
                 card = self.card_decks.draw()
                 suit_linear = bit_scan1(card >> 8)
                 self.draw_button.config(image=self.img_achiever.get_image(bit_id= card))
-                self.change_shown_suit(card)
+                self.change_shown_suit(card & 0xF00)
                 self.tasks_pending |= 0x01
-
-                self.player_cards[suit_linear] |= card & 0x0FF
+                self.player_cards[suit_linear] |= (card & 0x0FF)
 
         else: #the player has clicked the button again, let's update
-            self.tasks_pending &= 0xFE
             self.draw_button.config(image=self.img_achiever.get_back())
+            self.tasks_pending &= 0xFE
             if self.cards_to_draw > 0:
                 self.tasks_pending |= 0x02
                 self.cards_to_draw -= 1
                 if self.cards_to_draw == 0: #kdyz bude jen 1, odstranime self.tasks =0X02
-                    self.tasks_pending &= 0xFD
+                    self.tasks_pending &= 0xED #getting rid of beggining or self.tasks =0x02
                     self.defending = False
+
             self.change_shown_suit(self.current_suit)
             if self.cards_to_draw == 0:
                 self.opponent_play(self)
-
-
-
-
 
     def run(self):
         """
@@ -296,8 +307,11 @@ class TkinterGUI1:
         also specifying, who's starting
         :return:
         """
-        self.tasks_pending |= 0x02
-
+        self.tasks_pending |= 0x10 #the beginning
+        for _ in range(4):
+            self.opponent.draw_card(self.card_decks.draw())
 
     def mainloop(self):
+        self.run()
         self.root.mainloop()
+

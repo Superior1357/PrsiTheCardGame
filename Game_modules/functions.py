@@ -12,7 +12,7 @@ def compute_id(suit_id_log, value_id_log):
 def compute_linear_id(bit_id):
     value_id_log = gmpy2.bit_scan1(bit_id)
     suit_id_log = gmpy2.bit_scan1(bit_id >> 8)
-    return suit_id_log * 4 + value_id_log
+    return suit_id_log * 8 + value_id_log
 
 def print_suit_value(card_id):
     suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule"]
