@@ -3,6 +3,7 @@ from gmpy2 import bit_scan1
 from Game_modules.functions import print_suit_value, compute_linear_id, compute_id, card_matches
 from PIL import Image, ImageTk
 from Graphics_modules.functions import *
+from functools import partial
 
 """
 GUI should at least contain an implementation of the following functions:
@@ -98,17 +99,15 @@ class TkinterGUI1:
         self.screen_width = screen_width
         self.screen_height = screen_height
         suit = ["srdce", "zaludy", "listy", "kule"]
-        self.card_buttons = [tkin.Button(root) for _ in range(8)]
-        self.top_card_button = tkin.Button(root)
+        self.card_buttons = [tkin.Button(root, command = partial(self.choose_card,1 << i)) for i in range(8)]
+        self.top_card_button = tkin.Button(root, command = self.put_card)
         self.draw_button = tkin.Button(root, image = img_achiever.get_back(), command = self.draw_card)
+        self.pass_button = tkin.Button(root, text = "pass", command = self.pass_eso)
         self.player_cards = [0x000] * 4 #for every suit: which values the player has
-        self.change_buttons = []
-
-        #no comment, just tkinter:
-        self.change_buttons.append(tkin.Button(root, text=suit[0], command=lambda: self.change_shown_suit(1 << (8 + 0))))
-        self.change_buttons.append(tkin.Button(root, text=suit[1], command=lambda: self.change_shown_suit(1 << (8 + 1))))
-        self.change_buttons.append(tkin.Button(root, text=suit[2], command=lambda: self.change_shown_suit(1 << (8 + 2))))
-        self.change_buttons.append(tkin.Button(root, text=suit[3], command=lambda: self.change_shown_suit(1 << (8 + 3))))
+        self.change_buttons = [
+            tkin.Button(root, text=suit[i], command=partial(self.change_shown_suit,(1 << (8 + i)))) \
+            for i in range(4)
+        ]
 
         self.current_suit = 0x000
         self.selected_card = None
@@ -152,6 +151,16 @@ class TkinterGUI1:
 
             self.current_suit = suit
             self.root.update_idletasks()  # to refresh all the cards
+
+    def pass_eso(self):
+        """
+        if eso is played against me and I don't want to do anything.
+        :return:
+        """
+        self.tasks_pending &= 0xFA #getting_rid_of_eso
+        self.defending = False
+        self.pass_button.place_forget()
+        self.opponent_play(self)
 
 
     def choose_card(self, value):
@@ -200,6 +209,7 @@ class TkinterGUI1:
         else:
             pass #could add sth. like "please, choose a card"
 
+
     def put_and_set(self, card_id, player):
         """
         insert card to decks and delete from gui, change values and let the opponent play
@@ -230,9 +240,14 @@ class TkinterGUI1:
                 self.cards_to_draw += 2
             else:
                 self.tasks_pending |= 0x04
+                if player is not self:
+                    self.pass_button.place(x = 100, y = 100)
+                    self.root.update_idletasks()
+                else: #the player is the opponent
+                    self.pass_button.place_forget()
 
         elif value == 0x080: #svrsek
-            pass #ask the player
+            pass #TODO: ask the player
 
         self.tasks_pending &= 0xF7 #putting of card ended
         self.opponent_play(player)
@@ -259,7 +274,7 @@ class TkinterGUI1:
                 else:
                     self.defending = False
                     if self.tasks_pending & 0x04 != 0x00: #it's eso
-                        self.tasks_pending -= 0x04
+                        self.tasks_pending &= 0xFA
                     else: #it's 7
                         for _ in range(self.cards_to_draw):
                             self.opponent.draw_card(self.card_decks.draw())
@@ -267,7 +282,7 @@ class TkinterGUI1:
 
                     self.opponent_play(self.opponent)
 
-        else: #the self.oppponent has just played
+        else: #the self.opponent has just played
             self.input_needed = True
 
 
