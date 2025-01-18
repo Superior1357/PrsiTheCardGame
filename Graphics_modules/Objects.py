@@ -4,6 +4,7 @@ from Game_modules.functions import print_suit_value, compute_linear_id, compute_
 from PIL import Image, ImageTk
 from Graphics_modules.functions import *
 from functools import partial
+from time import time
 
 """
 GUI should at least contain an implementation of the following functions:
@@ -103,12 +104,14 @@ class TkinterGUI1:
         self.top_card_button = tkin.Button(root, command = self.put_card)
         self.draw_button = tkin.Button(root, image = img_achiever.get_back(), command = self.draw_card)
         self.pass_button = tkin.Button(root, text = "pass", command = self.pass_eso)
+        self.info_frame = tkin.Label(root)
         self.player_cards = [0x000] * 4 #for every suit: which values the player has
         self.change_buttons = [
             tkin.Button(root, text=suit[i], command=partial(self.change_shown_suit,(1 << (8 + i)))) \
             for i in range(4)
         ]
 
+        self.minimal_delay = 1 #in seconds, at least how much time should it take the opponent to play his cards
         self.current_suit = 0x000
         self.selected_card = None
         self.input_needed = True #False if the player is supposed to do nothing
@@ -173,12 +176,16 @@ class TkinterGUI1:
     def unchoose_card(self):
         self.selected_card = None
 
-    def question(self):
+    def popup_info(self, what):
         """
         ask the player about sth - choosing suit for svrsek, passing while not having an eso
         :return:
         """
-        pass
+        self.tasks_pending |= 0x20
+        self.info_frame.config(text = what)
+        self.info_frame.place(x=compute_x(3, self.x_border, self.screen_width), y=compute_y_center(self.y_border, self.screen_height))
+        self.root.update_idletasks()
+
 
 
 
@@ -258,32 +265,48 @@ class TkinterGUI1:
         :param player: the player who has just played
         :return:
         """
+        def compute_wait(t0, t1, minimal = self.minimal_delay):
+            difference = t1 - t0
+            if difference < minimal:
+                return int((minimal - difference) * 1000) #in miliseconds
+            else:
+                return 0
+
 
         if player == self: #let the opponent play!
+            self.input_needed = False
+            t0 = time()
             if not self.defending:
                 result = self.opponent.play(self.top_card)
+                delay = compute_wait(t0, time())
                 if result != 4352:
-                    self.put_and_set(result, player = self.opponent)
+                    self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
                 else:
-                    self.opponent.draw_card(self.card_decks.draw())
+                    self.root.after(delay//4,partial(self.opponent.draw_card, self.card_decks.draw()))
+
                     self.opponent_play(self.opponent)
             else: #defending
                 result = self.opponent.defend(self.top_card)
                 if result != 4352:
-                    self.put_and_set(result, player = self.opponent)
+                    delay = compute_wait(t0, time())
+                    self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
                 else:
                     self.defending = False
                     if self.tasks_pending & 0x04 != 0x00: #it's eso
                         self.tasks_pending &= 0xFA
                     else: #it's 7
+                        delay = self.minimal_delay * 1000 // 4
                         for _ in range(self.cards_to_draw):
-                            self.opponent.draw_card(self.card_decks.draw())
+                            self.root.after(delay, partial(self.opponent.draw_card, self.card_decks.draw()))
                         self.cards_to_draw = 0
 
                     self.opponent_play(self.opponent)
-
         else: #the self.opponent has just played
-            self.input_needed = True
+            if self.opponent.number_of_cards > 0:
+                self.input_needed = True
+            else: #the opponent has won
+                self.popup_info("the opponent has won :(")
+
 
 
     def draw_card(self):

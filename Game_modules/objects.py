@@ -4,6 +4,7 @@ import array
 from Game_modules.functions import card_matches, compute_id, print_suit_value
 from gmpy2 import bit_scan1 as bit_scan1
 from random import shuffle
+from time import sleep, time
 
 class Decks:
     #TODO: implement the rest of decks
@@ -126,7 +127,9 @@ class PCPlayer(Player):
             best_suit_index = bit_scan1(self.values[7])
             self.clear_card(best_suit_index, best_value_index)
 
-        return compute_id(best_suit_index + 8, best_value_index)
+        result = compute_id(best_suit_index + 8, best_value_index)
+
+        return result
 
     def clear_card(self, suit_index, value_index):
         self.values[value_index] -= (1 << suit_index)
