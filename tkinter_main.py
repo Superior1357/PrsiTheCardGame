@@ -81,4 +81,6 @@ def ff():
 b = Button(text="ahooj", command=ff)
 b.place(x=compute_x(5), y=compute_y_center())
 
+
+
 root.mainloop()

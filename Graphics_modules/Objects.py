@@ -5,6 +5,7 @@ from PIL import Image, ImageTk
 from Graphics_modules.functions import *
 from functools import partial
 from time import time
+from random import randint
 
 """
 GUI should at least contain an implementation of the following functions:
@@ -92,6 +93,22 @@ class ImgAchiever:
 
 class TkinterGUI1:
     def __init__(self, opponent, card_decks, img_achiever, root, tkin, screen_width, screen_height, x_border = 0, y_border = 0):
+        def toss_a_coin(value):
+            result = randint(0, 1)
+            if result == value:
+                self.info_label.config(text="You are on turn!\nPlease, draw 4 cards")
+                self.user_starting = True
+            else:
+                self.info_label.config(text="Your opponent is on turn :(\nPlease, draw 4 cards")
+                self.user_starting = False
+            for i in range(2):
+                self.frame_buttons[i].place_forget()
+            self.frame_buttons[2].config(command = self.info_frame.place_forget)
+            self.frame_buttons[2].place(x=compute_x(3, 0, screen_width // 4), y=compute_y_down(0, screen_height // 3))
+            self.tasks_pending &= 0xEF
+            self.tasks_pending |= 0x20
+
+
         #gui variables:
         self.img_achiever = img_achiever
         self.root = root
@@ -100,11 +117,24 @@ class TkinterGUI1:
         self.screen_width = screen_width
         self.screen_height = screen_height
         suit = ["srdce", "zaludy", "listy", "kule"]
+        heads_tails = ["heads", "tails", "OK, let's play!"]
+
         self.card_buttons = [tkin.Button(root, command = partial(self.choose_card,1 << i)) for i in range(8)]
         self.top_card_button = tkin.Button(root, command = self.put_card)
         self.draw_button = tkin.Button(root, image = img_achiever.get_back(), command = self.draw_card)
         self.pass_button = tkin.Button(root, text = "pass", command = self.pass_eso)
-        self.info_frame = tkin.Label(root)
+
+        self.opponent_cards = [tkin.Label(self.root, image = self.img_achiever.get_back()) for _ in range(8)]
+        self.opponent_cards_number = 0
+
+        self.info_frame = tkin.Frame(root, bg="lightblue", height = screen_height//3, width = screen_width//4)
+        self.info_label = tkin.Label(self.info_frame, text = "Please, choose either heads or tails")
+        self.frame_buttons = [tkin.Button(self.info_frame, text = heads_tails[i], command = partial(toss_a_coin, i)) for i in range(3)]
+
+        self.info_label.place(relx=0.5, rely=0.5, anchor="center")
+        self.frame_buttons[0].place(x=compute_x(1,0,screen_width//4), y=compute_y_down(0,screen_height//3))
+        self.frame_buttons[1].place(x=compute_x(6, 0, screen_width // 4), y=compute_y_down(0, screen_height // 3))
+
         self.player_cards = [0x000] * 4 #for every suit: which values the player has
         self.change_buttons = [
             tkin.Button(root, text=suit[i], command=partial(self.change_shown_suit,(1 << (8 + i)))) \
@@ -112,6 +142,7 @@ class TkinterGUI1:
         ]
 
         self.minimal_delay = 1 #in seconds, at least how much time should it take the opponent to play his cards
+        self.user_starting = True
         self.current_suit = 0x000
         self.selected_card = None
         self.input_needed = True #False if the player is supposed to do nothing
@@ -131,7 +162,6 @@ class TkinterGUI1:
         for i in range(4):
             self.change_buttons[i].place(x = 70*i, y = compute_y_center(y_border, screen_height))
 
-        #TODO: implement a popup window that starts the run, which will do the rest
     def change_shown_suit(self, suit):
         """
         proccess_id not needed, probably!!!
@@ -139,7 +169,6 @@ class TkinterGUI1:
         :param suit: desired suit (NOT log, really suit)
         :return:
         """
-        #TODO: check, if there are no bugs
         if self.tasks_pending & 0x01 == 0x00: #the player is currently not drawing a card
             self.unchoose_card() #input provided is not actual anymore
             suit_linear = bit_scan1(suit >> 8)
@@ -181,11 +210,14 @@ class TkinterGUI1:
         ask the player about sth - choosing suit for svrsek, passing while not having an eso
         :return:
         """
+        """
         self.tasks_pending |= 0x20
         self.info_frame.config(text = what)
         self.info_frame.place(x=compute_x(3, self.x_border, self.screen_width), y=compute_y_center(self.y_border, self.screen_height))
         self.root.update_idletasks()
-
+        """
+        #TODO: pridat cudliky na frame
+        self.info_frame.place(x=500, y=300)
 
 
 
@@ -225,6 +257,7 @@ class TkinterGUI1:
         :return:
         """
         self.input_needed = False
+        self.tasks_pending |= 0x10
         self.tasks_pending = self.tasks_pending | 0x08 #0x08 == putting a card
 
         self.card_decks.put(card_id)
@@ -233,13 +266,17 @@ class TkinterGUI1:
         self.top_card_button.config(image = self.img_achiever.get_image(bit_id= card_id))
 
 
-        # TODO: esa, svrsky, poresit
+        # TODO: svrsky poresit
         value = card_id & 0x0FF
 
         if player == self:
             linear_suit = bit_scan1(card_id >> 8)
             self.player_cards[linear_suit] -= value #getting rid of this card
             self.change_shown_suit(card_id & 0xF00)
+        else: #the player is the opponent
+            self.opponent_cards_number -= 1
+            if self.opponent_cards_number < 8:
+                self.opponent_cards[self.opponent_cards_number].place_forget()
 
         if value <= 2: #eso or sedma
             self.defending = True
@@ -248,7 +285,7 @@ class TkinterGUI1:
             else:
                 self.tasks_pending |= 0x04
                 if player is not self:
-                    self.pass_button.place(x = 100, y = 100)
+                    self.pass_button.place(x = 100, y = 300)
                     self.root.update_idletasks()
                 else: #the player is the opponent
                     self.pass_button.place_forget()
@@ -282,9 +319,9 @@ class TkinterGUI1:
                 if result != 4352:
                     self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
                 else:
-                    self.root.after(delay//4,partial(self.opponent.draw_card, self.card_decks.draw()))
+                    wait = self.opponent_draw()
 
-                    self.opponent_play(self.opponent)
+                    self.root.after(wait, partial (self.opponent_play, self.opponent))
             else: #defending
                 result = self.opponent.defend(self.top_card)
                 if result != 4352:
@@ -292,29 +329,41 @@ class TkinterGUI1:
                     self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
                 else:
                     self.defending = False
+                    wait = 0
                     if self.tasks_pending & 0x04 != 0x00: #it's eso
                         self.tasks_pending &= 0xFA
                     else: #it's 7
-                        delay = self.minimal_delay * 1000 // 4
                         for _ in range(self.cards_to_draw):
-                            self.root.after(delay, partial(self.opponent.draw_card, self.card_decks.draw()))
+                            wait += self.opponent_draw(wait)
                         self.cards_to_draw = 0
 
-                    self.opponent_play(self.opponent)
+                    self.root.after(wait, partial(self.opponent_play, self.opponent))
         else: #the self.opponent has just played
             if self.opponent.number_of_cards > 0:
+                self.tasks_pending &= 0xEF
                 self.input_needed = True
             else: #the opponent has won
                 self.popup_info("the opponent has won :(")
 
+    def opponent_draw(self, extra_wait = 0):
+        delay = 1000 * self.minimal_delay // 2
+        self.root.after(delay + extra_wait, partial(self.opponent.draw_card, self.card_decks.draw()))
+        self.root.after(delay + extra_wait, partial(self.opponent_cards[self.opponent_cards_number % 8].place,
+                                       x=compute_x(self.opponent_cards_number, self.x_border, self.screen_width), y = compute_y_top(self.y_border)))
+        self.opponent_cards_number += 1
 
+        self.root.update_idletasks()
+        return delay #to configure with other parts of code
+
+    def end_task_code(self, code):
+        self.tasks_pending &= code
 
     def draw_card(self):
         """
         the player draw wants to draw a card:
         show the card on the top, then make him click again (so that he knows what he got)
         """
-        if self.tasks_pending & 0x01 == 0x00:
+        if self.tasks_pending & 0x11 == 0x00:
             if self.input_needed and self.tasks_pending & 0x04 == 0x00: #let's 4 be eso
                 self.unchoose_card()
                 card = self.card_decks.draw()
@@ -324,32 +373,35 @@ class TkinterGUI1:
                 self.tasks_pending |= 0x01
                 self.player_cards[suit_linear] |= (card & 0x0FF)
 
-        else: #the player has clicked the button again, let's update
+        elif self.tasks_pending & 0x10 == 0x00: #the player has clicked the button again (and he's allowed to do that), let's update
+            self.tasks_pending |= 0x10
             self.draw_button.config(image=self.img_achiever.get_back())
-            self.tasks_pending &= 0xFE
+            wait = 0
             if self.cards_to_draw > 0:
                 self.tasks_pending |= 0x02
                 self.cards_to_draw -= 1
+                if self.tasks_pending & 0x20 != 0x00:
+                    wait = self.opponent_draw()
                 if self.cards_to_draw == 0: #kdyz bude jen 1, odstranime self.tasks =0X02
-                    self.tasks_pending &= 0xED #getting rid of beggining or self.tasks =0x02
+
+
+                    self.tasks_pending &= 0xFD #getting rid of self.tasks =0x02
                     self.defending = False
 
+            self.tasks_pending &= 0xFE
             self.change_shown_suit(self.current_suit)
             if self.cards_to_draw == 0:
-                self.opponent_play(self)
-
-    def run(self):
-        """
-        the beggining of game - every player is drawing four cards
-        run after clicking on the popup window at the beggining of the game
-        also specifying, who's starting
-        :return:
-        """
-        self.tasks_pending |= 0x10 #the beginning
-        for _ in range(4):
-            self.opponent.draw_card(self.card_decks.draw())
+                if not self.user_starting or self.tasks_pending & 0x20 == 0x00: #the opponent is starting or it's not the beginning
+                    self.tasks_pending &= 0xDF
+                    self.root.after(wait, partial(self.opponent_play, self))
+                else: #the user is on turn at the beginning
+                    self.tasks_pending &= 0xDF
+                    self.root.after(wait, partial(self.opponent_play, self.opponent))
+            else:
+                self.root.after(wait, partial(self.end_task_code, 0xEF))
 
     def mainloop(self):
-        self.run()
+        self.tasks_pending |= 0x10  # the beginning, nothing is happening in the game itself
+        self.popup_info(9)
         self.root.mainloop()
 

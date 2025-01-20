@@ -6,3 +6,6 @@ def compute_y_down(y_border_size, screen_height):
 
 def compute_y_center(y_border_size, screen_height):
     return - y_border_size + 1.5 * screen_height // 4
+
+def compute_y_top(y_border_size, **kwargs):
+    return - y_border_size
