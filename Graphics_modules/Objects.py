@@ -101,10 +101,10 @@ class TkinterGUI1:
             else:
                 self.info_label.config(text="Your opponent is on turn :(\nPlease, draw 4 cards")
                 self.user_starting = False
-            for i in range(2):
+            for i in range(1, 4, 2):
                 self.frame_buttons[i].place_forget()
-            self.frame_buttons[2].config(command = self.info_frame.place_forget)
-            self.frame_buttons[2].place(x=compute_x(3, 0, screen_width // 4), y=compute_y_down(0, screen_height // 3))
+            self.frame_buttons[4].config(command = self.info_frame.place_forget)
+            self.frame_buttons[4].place(x=compute_x_frame(4, screen_width // 4), y=compute_y_down(0, screen_height // 3))
             self.tasks_pending &= 0xEF
             self.tasks_pending |= 0x20
 
@@ -116,8 +116,10 @@ class TkinterGUI1:
         self.y_border = y_border
         self.screen_width = screen_width
         self.screen_height = screen_height
-        suit = ["srdce", "zaludy", "listy", "kule"]
+        self.suits = ["srdce", "zaludy", "listy", "kule"]
         heads_tails = ["heads", "tails", "OK, let's play!"]
+        self.svrsek_buttons_texts = ["srdce", "zaludy","listy", "kule", "OK, let's play"]
+        self.label_texts = ["Please, choose either heads or tails", "Please, choose a suit"]
 
         self.card_buttons = [tkin.Button(root, command = partial(self.choose_card,1 << i)) for i in range(8)]
         self.top_card_button = tkin.Button(root, command = self.put_card)
@@ -128,16 +130,18 @@ class TkinterGUI1:
         self.opponent_cards_number = 0
 
         self.info_frame = tkin.Frame(root, bg="lightblue", height = screen_height//3, width = screen_width//4)
-        self.info_label = tkin.Label(self.info_frame, text = "Please, choose either heads or tails")
-        self.frame_buttons = [tkin.Button(self.info_frame, text = heads_tails[i], command = partial(toss_a_coin, i)) for i in range(3)]
+        self.info_label = tkin.Label(self.info_frame, text = self.label_texts[0])
+        self.frame_buttons = [tkin.Button(self.info_frame, text = self.svrsek_buttons_texts[i], command = partial(self.tell_suit, i)) for i in range(5)]
 
         self.info_label.place(relx=0.5, rely=0.5, anchor="center")
-        self.frame_buttons[0].place(x=compute_x(1,0,screen_width//4), y=compute_y_down(0,screen_height//3))
-        self.frame_buttons[1].place(x=compute_x(6, 0, screen_width // 4), y=compute_y_down(0, screen_height // 3))
+        self.frame_buttons[1].config(text = heads_tails[0], command = partial(toss_a_coin,0))
+        self.frame_buttons[1].place(x=compute_x_frame(1, screen_width // 4), y=compute_y_down(0,screen_height//3))
+        self.frame_buttons[3].config(text = heads_tails[1], command = partial(toss_a_coin,1))
+        self.frame_buttons[3].place(x=compute_x_frame(3, screen_width // 4), y=compute_y_down(0, screen_height // 3))
 
         self.player_cards = [0x000] * 4 #for every suit: which values the player has
         self.change_buttons = [
-            tkin.Button(root, text=suit[i], command=partial(self.change_shown_suit,(1 << (8 + i)))) \
+            tkin.Button(root, text=self.suits[i], command=partial(self.change_shown_suit,(1 << (8 + i)))) \
             for i in range(4)
         ]
 
@@ -151,9 +155,13 @@ class TkinterGUI1:
         #game variables:
         self.opponent = opponent
         self.card_decks = card_decks
-        self.top_card = self.card_decks.get_top_id()
+        self.top_card = self.card_decks.get_top_id() #top_card is only showed
+        self.actual_card = self.top_card #actual_card is the played one
+        self.actual_suit_icon = tkin.Label(text = self.suits[bit_scan1(self.actual_card >> 8)])
         self.cards_to_draw = 4
         self.defending = False
+
+        self.actual_suit_icon.place(x = compute_x(6, self.x_border, self.screen_width), y=compute_y_center(self.y_border, self.screen_height))
 
         self.draw_button.place(x= compute_x(4, x_border, screen_width), y=compute_y_center(y_border, screen_height))
         self.top_card_button.config(image=img_achiever.get_image(self.top_card))
@@ -161,6 +169,26 @@ class TkinterGUI1:
 
         for i in range(4):
             self.change_buttons[i].place(x = 70*i, y = compute_y_center(y_border, screen_height))
+
+    def update_actual_suit(self, actual_card_id, player):
+        """
+
+        :param actual_card_id: how the top of the deck behaves
+        :return:
+        """
+        self.actual_card = actual_card_id
+        self.actual_suit_icon.config(text = self.suits[bit_scan1(self.actual_card >> 8)])
+        self.root.update_idletasks()
+        self.tasks_pending &= 0xAF
+        self.opponent_play(player)
+
+
+    def tell_suit(self, linear_suit_minus_8):
+        card_value_id = self.top_card & 0x0FF
+        card_value_id |= (1 << (linear_suit_minus_8 + 8))
+        self.info_frame.place_forget()
+        self.update_actual_suit(card_value_id, self)
+
 
     def change_shown_suit(self, suit):
         """
@@ -205,7 +233,7 @@ class TkinterGUI1:
     def unchoose_card(self):
         self.selected_card = None
 
-    def popup_info(self, what):
+    def popup_info(self, what = 1):
         """
         ask the player about sth - choosing suit for svrsek, passing while not having an eso
         :return:
@@ -217,7 +245,15 @@ class TkinterGUI1:
         self.root.update_idletasks()
         """
         #TODO: pridat cudliky na frame
+        if self.label_texts[what] != self.info_label.cget("text"):
+            self.info_label.config(text = self.label_texts[what])
+            if what == 1:
+                for i in range(5):
+                    self.frame_buttons[i].config(text = self.svrsek_buttons_texts[i], command = partial(self.tell_suit, i))
+                    self.frame_buttons[i].place(x=compute_x_frame(i, self.screen_width // 4), y=compute_y_down(0, self.screen_height // 3))
+
         self.info_frame.place(x=500, y=300)
+        self.root.update_idletasks()
 
 
 
@@ -232,14 +268,14 @@ class TkinterGUI1:
             self.unchoose_card()
             if self.input_needed and self.tasks_pending & 0xFB == 0x00: #eso or nothing else
                 if not self.defending:
-                    if card_matches(self.top_card, card):
+                    if card_matches(self.actual_card, card):
                         self.put_and_set(card, player = self)
                     """
                     else:
                         print("worng input")
                     """
                 else:
-                    if card & 0x0FF == self.top_card & 0x0FF and self.tasks_pending & 0x02 == 0x00: #the player is not supposed to draw several cards
+                    if card & 0x0FF == self.actual_card & 0x0FF and self.tasks_pending & 0x02 == 0x00: #the player is not supposed to draw several cards
                         self.put_and_set(card, player = self)
                     """
                     else:
@@ -278,23 +314,32 @@ class TkinterGUI1:
             if self.opponent_cards_number < 8:
                 self.opponent_cards[self.opponent_cards_number].place_forget()
 
-        if value <= 2: #eso or sedma
-            self.defending = True
-            if value == 0x001:
-                self.cards_to_draw += 2
+
+
+        if value == 0x080: #svrsek
+            self.tasks_pending |= 0x40
+            if player is self:
+                self.tasks_pending &= 0xF7  # putting of card ended
+                self.popup_info()
             else:
-                self.tasks_pending |= 0x04
-                if player is not self:
-                    self.pass_button.place(x = 100, y = 300)
-                    self.root.update_idletasks()
-                else: #the player is the opponent
-                    self.pass_button.place_forget()
+                result = self.opponent.ask_about_svrsek()
+                self.tasks_pending &= 0xF7  # putting of card ended
+                self.update_actual_suit(result, self.opponent)
+        else:
+            if value <= 2:  # eso or sedma
+                self.defending = True
+                if value == 0x001:
+                    self.cards_to_draw += 2
+                else:
+                    self.tasks_pending |= 0x04
+                    if player is not self:
+                        self.pass_button.place(x=100, y=300)
+                        self.root.update_idletasks()
+                    else:  # the player is the opponent
+                        self.pass_button.place_forget()
 
-        elif value == 0x080: #svrsek
-            pass #TODO: ask the player
-
-        self.tasks_pending &= 0xF7 #putting of card ended
-        self.opponent_play(player)
+            self.tasks_pending &= 0xF7 #putting of card ended
+            self.update_actual_suit(card_id, player)
 
     def opponent_play(self, player):
         """
@@ -314,7 +359,7 @@ class TkinterGUI1:
             self.input_needed = False
             t0 = time()
             if not self.defending:
-                result = self.opponent.play(self.top_card)
+                result = self.opponent.play(self.actual_card)
                 delay = compute_wait(t0, time())
                 if result != 4352:
                     self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
@@ -323,7 +368,7 @@ class TkinterGUI1:
 
                     self.root.after(wait, partial (self.opponent_play, self.opponent))
             else: #defending
-                result = self.opponent.defend(self.top_card)
+                result = self.opponent.defend(self.actual_card)
                 if result != 4352:
                     delay = compute_wait(t0, time())
                     self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
@@ -402,6 +447,6 @@ class TkinterGUI1:
 
     def mainloop(self):
         self.tasks_pending |= 0x10  # the beginning, nothing is happening in the game itself
-        self.popup_info(9)
+        self.popup_info(0)
         self.root.mainloop()
 
