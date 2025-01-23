@@ -1,14 +1,9 @@
-def compute_x(i, x_border_size, screen_width):
-    return (i + 5 / 8) * x_border_size + i * (screen_width - 9 * x_border_size) // 8
+def compute_x(x_border_size, screen_width, division):
+    def comp_x(i, x_border = x_border_size, scr_width = screen_width, div = division):
+        return (i + 1 / 2) * x_border + i * (scr_width - (div + 1) * x_border) // div
+    return comp_x
 
-def compute_x_frame(i, frame_width, frame_border_size = 0, button_division = 5):
-    return i * (frame_width - (button_division + 1) * frame_border_size) // button_division
-
-def compute_y_down(y_border_size, screen_height):
-    return - y_border_size + 3 * screen_height // 4
-
-def compute_y_center(y_border_size, screen_height):
-    return - y_border_size + 1.5 * screen_height // 4
-
-def compute_y_top(y_border_size, **kwargs):
-    return - y_border_size
+def compute_y(y_border_size, screen_height, division):
+    def comp_y(i, y_border = y_border_size, scr_height = screen_height, div = division + 1):
+        return y_border + i * 1.5 * screen_height // div
+    return comp_y

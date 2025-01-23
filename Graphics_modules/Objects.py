@@ -71,8 +71,8 @@ class TkinterGUI1:
                 self.user_starting = False
             for i in range(1, 4, 2):
                 self.frame_buttons[i].place_forget()
-            self.frame_buttons[4].config(command = self.info_frame.place_forget)
-            self.frame_buttons[4].place(x=compute_x_frame(4, self.screen_width // 4), y=compute_y_down(0, self.screen_height // 3))
+            self.frame_buttons[3].config(command = self.info_frame.place_forget)
+            self.frame_buttons[3].place(x=self.compute_x_frame(3), y=self.compute_y_frame(2))
             self.tasks_pending &= 0xEF
 
         #game variables:
@@ -124,20 +124,30 @@ class TkinterGUI1:
             for i in range(4)
         ]
 
+        #functions (closures):
+        compute_x_screen = compute_x(self.x_border, self.screen_width, 8)
+        self.compute_x_screen = compute_x_screen
+        compute_y_screen = compute_y(self.y_border, self.screen_height, 3)
+        self.compute_y_screen = compute_y_screen
 
-        #positioning tkinter objetcs:
+        compute_x_frame = compute_x(self.x_border, self.info_frame.cget("width"), 4)
+        self.compute_x_frame = compute_x_frame
+        compute_y_frame = compute_y(self.y_border, self.info_frame.cget("height"), 3)
+        self.compute_y_frame = compute_y_frame
+
+        #positioning tkinter objects:
         self.info_label.place(relx=0.5, rely=0.5, anchor="center")
         self.frame_buttons[1].config(text = heads_tails[0], command = partial(toss_a_coin,0))
-        self.frame_buttons[1].place(x=compute_x_frame(1, self.screen_width // 4), y=compute_y_down(0,self.screen_height//3))
+        self.frame_buttons[1].place(x=compute_x_frame(1), y=compute_y_frame(2))
         self.frame_buttons[3].config(text = heads_tails[1], command = partial(toss_a_coin,1))
-        self.frame_buttons[3].place(x=compute_x_frame(3, self.screen_width // 4), y=compute_y_down(0, self.screen_height // 3))
+        self.frame_buttons[3].place(x=compute_x_frame(3), y=compute_y_frame(2))
 
-        self.actual_suit_icon.place(x = compute_x(6, self.x_border, self.screen_width), y=compute_y_center(self.y_border, self.screen_height))
-        self.draw_button.place(x= compute_x(4, self.x_border, self.screen_width), y=compute_y_center(self.y_border, self.screen_height))
+        self.actual_suit_icon.place(x = compute_x_screen(6), y=compute_y_screen(1))
+        self.draw_button.place(x= compute_x_screen(4), y=compute_y_screen(1))
         self.top_card_button.config(image=img_achiever.get_image(self.actual_card))
-        self.top_card_button.place(x = compute_x(3, self.x_border, self.screen_width), y = compute_y_center(self.y_border, self.screen_height))
+        self.top_card_button.place(x = compute_x_screen(3), y = compute_y_screen(1))
         for i in range(4):
-            self.change_buttons[i].place(x = 70*i, y = compute_y_center(self.y_border, self.screen_height))
+            self.change_buttons[i].place(x = compute_x_screen(i, div = 20), y = compute_y_screen(1))
 
     #button commands:
     def put_card(self):
@@ -237,6 +247,8 @@ class TkinterGUI1:
         :param suit: desired suit (NOT log, really suit)
         :return:
         """
+
+
         if self.tasks_pending & 0x01 == 0x00: #the player is currently not drawing a card
             self.unchoose_card() #input provided is not actual anymore
             suit_linear = bit_scan1(suit >> 8)
@@ -245,7 +257,7 @@ class TkinterGUI1:
                 button = self.card_buttons[i]
                 if cards & (1 << i) != 0x00:
                     button.config(image=self.img_achiever.get_image(bit_id= suit | (1 << i)))
-                    button.place(x=compute_x(i, self.x_border, self.screen_width), y=compute_y_down(self.y_border, self.screen_height))
+                    button.place(x=self.compute_x_screen(i), y=self.compute_y_screen(2))
                 else:
                     button.place_forget()
 
@@ -276,9 +288,9 @@ class TkinterGUI1:
         if self.label_texts[what] != self.info_label.cget("text"):
             self.info_label.config(text = self.label_texts[what])
             if what == 1:
-                for i in range(5):
+                for i in range(4):
                     self.frame_buttons[i].config(text = self.svrsek_buttons_texts[i], command = partial(self.tell_suit, i))
-                    self.frame_buttons[i].place(x=compute_x_frame(i, self.screen_width // 4), y=compute_y_down(0, self.screen_height // 3))
+                    self.frame_buttons[i].place(x=self.compute_x_frame(i), y=self.compute_y_frame(2))
 
         self.info_frame.place(x=500, y=300)
         self.root.update_idletasks()
@@ -374,9 +386,10 @@ class TkinterGUI1:
 
     def opponent_draw(self, extra_wait = 0):
         delay = 1000 * self.minimal_delay // 2
+        i = self.opponent_cards_number % 8
         self.root.after(delay + extra_wait, partial(self.opponent.draw_card, self.card_decks.draw()))
-        self.root.after(delay + extra_wait, partial(self.opponent_cards[self.opponent_cards_number % 8].place,
-                                                    x=compute_x(self.opponent_cards_number, self.x_border, self.screen_width), y = compute_y_top(self.y_border)))
+        self.root.after(delay + extra_wait, partial(self.opponent_cards[i].place,
+                                                    x=self.compute_x_screen(i), y = self.compute_y_screen(0)))
         self.opponent_cards_number += 1
 
         self.root.update_idletasks()
