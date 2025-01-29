@@ -1,10 +1,10 @@
 
 import array
+
 #TODO: implement arrays instead of lists
-from Game_modules.functions import card_matches, compute_id, print_suit_value
+from Game_modules.functions import card_matches, compute_id
 from gmpy2 import bit_scan1 as bit_scan1
 from random import shuffle
-from time import sleep, time
 
 class Decks:
     #TODO: implement the rest of decks
@@ -54,7 +54,6 @@ class Decks:
 
 
 class Player:
-    #TODO: implement "general ui" for both human players and pc players (if it makes any sense)
     def __init__(self, player_id):
         self.player_id = player_id
         self.number_of_cards = 0
@@ -104,6 +103,85 @@ class PCPlayer(Player):
         super().__init__(player_id)
         self.values = [0]*8 #sum of suit_ids of player's cards with this value
         self.suits = [0]*4 #sum of value_ids of player's cards with this suit
+        self.depth = 2
+
+    def depth_search(self, used_value: int, used_suit: int, depth: int = None, speculating: bool = False) -> int:
+        """
+        using: linear reduction of used_value and used_suit
+        :param used_value: the value of the card that the PC player wants to play, will serve as the top for the following DFS
+        :param used_suit: the suit of the card that the PC player wants to play
+        :param speculating: True trying to guess, what the user will play (False: using only this player's cards)
+        :param depth: limited depth of DFS
+        :return: evalution of the best path (not the path itself, because it will probably change)
+        """
+        if not depth:
+            depth = self.depth
+
+        values_copy = self.values.copy()
+        suits_copy = self.suits.copy()
+
+        def search(top_value, top_suit, actual_depth):
+            """
+            recursive function, looking for the best evaluated path
+            :param top_value: of a card
+            :param top_suit: of a card
+            :param actual_depth: the depth we're in
+            :return:
+            """
+
+            nonlocal values_copy, suits_copy
+
+            def compute_addition(value):
+                """
+                :param value: value of a card
+                :return: 3 for sedma, 2 for eso, 1 for other cards
+                """
+                if value < 3:  # eso or sedma
+                    if value == 1:  # sedma
+                        return 3
+                    else:  # eso
+                        return 2
+                else: #granting no additional bonus
+                    return 1
+
+            if actual_depth > 0:
+            #odstranime z pomocnych:
+                values_copy[top_value] -= (1 << top_suit)
+                suits_copy[top_suit] -= (1 << top_value)
+                #prochazim tyto seznamy v DFS:
+                last_suit_id = bit_scan1(values_copy[top_value])
+                last_value_id = bit_scan1(suits_copy[top_suit])
+
+                best_path = 0
+
+                while last_suit_id:
+                    actual_path = search(top_value, last_suit_id, actual_depth-1)
+                    if actual_path > best_path:
+                        best_path = actual_path
+                    last_suit_id = bit_scan1(values_copy[top_value], last_suit_id + 1) #looking for a next one, None if this was the last one
+
+                #adding to best_path:
+                best_path += compute_addition(top_value)
+
+                while last_value_id:
+                    actual_path = search(last_value_id, top_suit, actual_depth - 1) + compute_addition(last_value_id)
+                    if actual_path > best_path:
+                        best_path = actual_path
+                    last_value_id = bit_scan1(suits_copy[top_suit], last_value_id + 1)
+
+                values_copy[top_value] |= (1 << top_suit) #navratime
+                suits_copy[top_suit] |= (1 << top_value) #navratime
+
+                return best_path
+
+            else: #actual_depth = 0
+                return 0
+
+        if not speculating:
+            return search(used_value, used_suit, depth)
+
+
+
 
     def play(self, top_card_id):
         top_value_index = bit_scan1(top_card_id & 0x0FF)

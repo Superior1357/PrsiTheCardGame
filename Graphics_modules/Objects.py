@@ -70,8 +70,7 @@ class TkinterGUI1:
                 self.user_starting = False
             for i in range(1, 4, 2):
                 self.frame_buttons[i].place_forget()
-            self.frame_buttons[3].config(command = self.info_frame.place_forget)
-            self.frame_buttons[3].place(relx = 0.5, rely = 0.75)
+            self.frame_buttons[4].place(relx = 0.5, rely = 0.75)
             self.tasks_pending &= 0xEF
 
         #game variables:
@@ -84,7 +83,7 @@ class TkinterGUI1:
         #lists with values:
         self.suits = ["srdce", "zaludy", "listy", "kule"]
         heads_tails = ["heads", "tails", "OK, let's play!"]
-        self.svrsek_buttons_texts = ["srdce", "zaludy","listy", "kule"]
+        self.svrsek_buttons_texts = ["srdce", "zaludy","listy", "kule", "OK, let's play!"]
         self.label_texts = ["Please, choose either heads or tails", "Please, choose a suit","You have won!!!","You have lost :("]
         self.screen_label_texts = ["You are on turn", "Your opponent is on turn"]
 
@@ -119,7 +118,7 @@ class TkinterGUI1:
         self.screen_info = tkin.Label(self.root, text = self.screen_label_texts[0])
         self.info_frame = tkin.Frame(root, bg="lightblue", height = self.screen_height//2, width = self.screen_width//2)
         self.info_label = tkin.Label(self.info_frame, text = self.label_texts[0])
-        self.frame_buttons = [tkin.Button(self.info_frame, text = self.svrsek_buttons_texts[i], command = partial(self.tell_suit, i)) for i in range(4)]
+        self.frame_buttons = [tkin.Button(self.info_frame, text = self.svrsek_buttons_texts[i], command = partial(self.tell_suit, i)) for i in range(5)]
         self.change_buttons = [
             tkin.Button(root, text=self.suits[i], command=partial(self.change_shown_suit,(1 << (8 + i)))) \
             for i in range(4)
@@ -129,8 +128,17 @@ class TkinterGUI1:
         self.info_label.place(relx = 0.5, rely = 0.5, anchor="center")
         self.frame_buttons[1].config(text = heads_tails[0], command = partial(toss_a_coin,0))
         self.frame_buttons[1].place(relx = 3/9, rely = 0.75)
+
         self.frame_buttons[3].config(text = heads_tails[1], command = partial(toss_a_coin,1))
         self.frame_buttons[3].place(relx = 5/9, rely = 0.75)
+
+        def command_4(self):
+            self.info_frame.place_forget()
+            self.frame_buttons[4].place_forget()
+            del self.frame_buttons[4]
+
+
+        self.frame_buttons[4].config(command = partial(command_4, self))
 
         self.screen_info.place(relx = 0.75, rely = 0.5, anchor="center")
         self.actual_suit_icon.place(relx = 0.75, rely = 0.4)
