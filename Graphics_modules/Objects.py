@@ -80,7 +80,7 @@ class TkinterGUI1:
         self.actual_card = self.card_decks.get_top_id() #actual_card is the played one
         self.cards_to_draw = 4
 
-        #lists with values:
+        #lists with suits:
         self.suits = ["srdce", "zaludy", "listy", "kule"]
         heads_tails = ["heads", "tails", "OK, let's play!"]
         self.svrsek_buttons_texts = ["srdce", "zaludy","listy", "kule", "OK, let's play!"]
@@ -88,7 +88,7 @@ class TkinterGUI1:
         self.screen_label_texts = ["You are on turn", "Your opponent is on turn"]
 
         #general variables:
-        self.player_cards = [0x000] * 4 #for every suit: which values the player has
+        self.player_cards = [0x000] * 4 #for every suit: which suits the player has
         self.tasks_pending = 0x00  # which proccesses are on go, if 0, then the player is not obliged to do anything particular
         self.minimal_delay = 1  # in seconds, at least how much time should it take the opponent to play his cards
         self.selected_card = None
@@ -245,7 +245,7 @@ class TkinterGUI1:
     def change_shown_suit(self, suit):
         """
         proccess_id not needed, probably!!!
-        shows desired suits
+        shows desired values
         :param suit: desired suit (NOT log, really suit)
         :return:
         """
@@ -306,7 +306,7 @@ class TkinterGUI1:
 
     def put_and_set(self, card_id, player):
         """
-        insert card to decks and delete from gui, change values and let the opponent play
+        insert card to decks and delete from gui, change suits and let the opponent play
         :param card_id:
         :param player: who is putting the card
         :return:

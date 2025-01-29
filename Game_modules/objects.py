@@ -101,8 +101,8 @@ class Player:
 class PCPlayer(Player):
     def __init__(self, player_id):
         super().__init__(player_id)
-        self.values = [0]*8 #sum of suit_ids of player's cards with this value
-        self.suits = [0]*4 #sum of value_ids of player's cards with this suit
+        self.suits = [0] * 8 #sum of suit_ids of player's cards with this value
+        self.values = [0] * 4 #sum of value_ids of player's cards with this suit
         self.depth = 2
 
     def depth_search(self, used_value: int, used_suit: int, depth: int = None, speculating: bool = False) -> int:
@@ -117,8 +117,8 @@ class PCPlayer(Player):
         if not depth:
             depth = self.depth
 
-        values_copy = self.values.copy()
         suits_copy = self.suits.copy()
+        values_copy = self.values.copy()
 
         def search(top_value, top_suit, actual_depth):
             """
@@ -129,7 +129,7 @@ class PCPlayer(Player):
             :return:
             """
 
-            nonlocal values_copy, suits_copy
+            nonlocal suits_copy, values_copy
 
             def compute_addition(value):
                 """
@@ -146,11 +146,11 @@ class PCPlayer(Player):
 
             if actual_depth > 0:
             #odstranime z pomocnych:
-                values_copy[top_value] -= (1 << top_suit)
-                suits_copy[top_suit] -= (1 << top_value)
+                suits_copy[top_value] -= (1 << top_suit)
+                values_copy[top_suit] -= (1 << top_value)
                 #prochazim tyto seznamy v DFS:
-                last_suit_id = bit_scan1(values_copy[top_value])
-                last_value_id = bit_scan1(suits_copy[top_suit])
+                last_suit_id = bit_scan1(suits_copy[top_value])
+                last_value_id = bit_scan1(values_copy[top_suit])
 
                 best_path = 0
 
@@ -158,7 +158,7 @@ class PCPlayer(Player):
                     actual_path = search(top_value, last_suit_id, actual_depth-1)
                     if actual_path > best_path:
                         best_path = actual_path
-                    last_suit_id = bit_scan1(values_copy[top_value], last_suit_id + 1) #looking for a next one, None if this was the last one
+                    last_suit_id = bit_scan1(suits_copy[top_value], last_suit_id + 1) #looking for a next one, None if this was the last one
 
                 #adding to best_path:
                 best_path += compute_addition(top_value)
@@ -167,10 +167,10 @@ class PCPlayer(Player):
                     actual_path = search(last_value_id, top_suit, actual_depth - 1) + compute_addition(last_value_id)
                     if actual_path > best_path:
                         best_path = actual_path
-                    last_value_id = bit_scan1(suits_copy[top_suit], last_value_id + 1)
+                    last_value_id = bit_scan1(values_copy[top_suit], last_value_id + 1)
 
-                values_copy[top_value] |= (1 << top_suit) #navratime
-                suits_copy[top_suit] |= (1 << top_value) #navratime
+                suits_copy[top_value] |= (1 << top_suit) #navratime
+                values_copy[top_suit] |= (1 << top_value) #navratime
 
                 return best_path
 
@@ -190,19 +190,19 @@ class PCPlayer(Player):
         best_value_index = 8
         best_suit_index = 4
 
-        if self.suits[top_suit_index] != 0:
-            best_value_index = bit_scan1(self.suits[top_suit_index])
+        if self.values[top_suit_index] != 0:
+            best_value_index = bit_scan1(self.values[top_suit_index])
             best_suit_index = top_suit_index
 
-        if top_value_index < best_value_index and self.values[top_value_index] != 0:
+        if top_value_index < best_value_index and self.suits[top_value_index] != 0:
             best_value_index = top_value_index
-            best_suit_index = bit_scan1(self.values[top_value_index])
+            best_suit_index = bit_scan1(self.suits[top_value_index])
 
         if best_suit_index != 4:
             self.clear_card(best_suit_index, best_value_index)
-        elif self.values[7] != 0: #last resort: svrsek #TODO: should be used more tactically (not as a last resort) - the same for other cards
+        elif self.suits[7] != 0:
             best_value_index = 7
-            best_suit_index = bit_scan1(self.values[7])
+            best_suit_index = bit_scan1(self.suits[7])
             self.clear_card(best_suit_index, best_value_index)
 
         result = compute_id(best_suit_index + 8, best_value_index)
@@ -210,22 +210,22 @@ class PCPlayer(Player):
         return result
 
     def clear_card(self, suit_index, value_index):
-        self.values[value_index] -= (1 << suit_index)
-        self.suits[suit_index] -= (1 << value_index)
+        self.suits[value_index] -= (1 << suit_index)
+        self.values[suit_index] -= (1 << value_index)
         self.number_of_cards -= 1
 
     def draw_card(self, card_id):
         super().draw_card(card_id)
         value_id = card_id & 0x0FF
         suit_id_reduction = (card_id & 0xF00) >> 8
-        self.suits[bit_scan1(suit_id_reduction)] |= value_id
-        self.values[bit_scan1(value_id)] |= suit_id_reduction
+        self.values[bit_scan1(suit_id_reduction)] |= value_id
+        self.suits[bit_scan1(value_id)] |= suit_id_reduction
         print("player ", self.player_id, "is drawing a card")
 
     def defend(self, top_card_id):
         value_id_index = bit_scan1((top_card_id & 0x0FF))
-        if self.values[value_id_index] != 0:
-            suit_id_index = bit_scan1(self.values[value_id_index])
+        if self.suits[value_id_index] != 0:
+            suit_id_index = bit_scan1(self.suits[value_id_index])
             self.clear_card(suit_id_index, value_id_index)
 
             return compute_id(suit_id_index + 8, value_id_index)
@@ -234,8 +234,8 @@ class PCPlayer(Player):
 
     def ask_about_svrsek(self):
         for value_index in range(8):
-            if self.values[value_index] != 0:
-                return compute_id(bit_scan1(self.values[value_index]) + 8, 7)
+            if self.suits[value_index] != 0:
+                return compute_id(bit_scan1(self.suits[value_index]) + 8, 7)
         return  compute_id(8, 7) #the player has no cards, let's return srdce!
 
 class HumanPlayer(Player):
