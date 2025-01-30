@@ -2,7 +2,7 @@
 import array
 
 #TODO: implement arrays instead of lists
-from Game_modules.functions import card_matches, compute_id
+from Game_modules.functions import card_matches, compute_id, bit_list_generator
 from gmpy2 import bit_scan1 as bit_scan1
 from random import shuffle
 
@@ -120,6 +120,10 @@ class PCPlayer(Player):
         suits_copy = self.suits.copy()
         values_copy = self.values.copy()
 
+        svrsky_count = 0
+        for _ in bit_list_generator(suits_copy[7]):#adding all svrsky
+            svrsky_count += 1
+
         def search(top_value, top_suit, actual_depth):
             """
             recursive function, looking for the best evaluated path
@@ -128,8 +132,7 @@ class PCPlayer(Player):
             :param actual_depth: the depth we're in
             :return:
             """
-
-            nonlocal suits_copy, values_copy
+            nonlocal suits_copy, values_copy, svrsky_count
 
             def compute_addition(value):
                 """
@@ -145,32 +148,45 @@ class PCPlayer(Player):
                     return 1
 
             if actual_depth > 0:
-            #odstranime z pomocnych:
-                suits_copy[top_value] -= (1 << top_suit)
-                values_copy[top_suit] -= (1 << top_value)
-                #prochazim tyto seznamy v DFS:
-                last_suit_id = bit_scan1(suits_copy[top_value])
-                last_value_id = bit_scan1(values_copy[top_suit])
+                #going through lists in DFS:
 
                 best_path = 0
 
-                while last_suit_id:
-                    actual_path = search(top_value, last_suit_id, actual_depth-1)
-                    if actual_path > best_path:
-                        best_path = actual_path
-                    last_suit_id = bit_scan1(suits_copy[top_value], last_suit_id + 1) #looking for a next one, None if this was the last one
+                if top_value != 7: #not a svrsek
+                    #deleting from the lists:
+                    suits_copy[top_value] -= (1 << top_suit)
+                    values_copy[top_suit] -= (1 << top_value)
 
-                #adding to best_path:
-                best_path += compute_addition(top_value)
+                    #we're not going through suits_copy[7] (svrsky) - would make no sense
+                    for last_suit_id in bit_list_generator(suits_copy[top_value]):
+                        actual_path = search(top_value, last_suit_id, actual_depth-1)
+                        if actual_path > best_path:
+                            best_path = actual_path
 
-                while last_value_id:
+                    #adding to best_path:
+                    best_path += compute_addition(top_value)
+
+                else:
+                    svrsky_count -= 1
+
+                #used both for svrsky and non-svrsky:
+                for last_value_id in bit_list_generator(values_copy[top_suit] & 0x7F): #not considering svrsky
                     actual_path = search(last_value_id, top_suit, actual_depth - 1) + compute_addition(last_value_id)
                     if actual_path > best_path:
                         best_path = actual_path
-                    last_value_id = bit_scan1(values_copy[top_suit], last_value_id + 1)
 
-                suits_copy[top_value] |= (1 << top_suit) #navratime
-                values_copy[top_suit] |= (1 << top_value) #navratime
+                #trying a svrsek as the next card:
+                if svrsky_count > 0:
+                    for suit in range(4):
+                        actual_path = search(7, suit, actual_depth - 1) + compute_addition(7)
+                        if actual_path > best_path:
+                            best_path = actual_path
+
+                if top_value != 7:
+                    suits_copy[top_value] |= (1 << top_suit)
+                    values_copy[top_suit] |= (1 << top_value)
+                else:
+                    svrsky_count += 1
 
                 return best_path
 
@@ -181,8 +197,6 @@ class PCPlayer(Player):
             return search(used_value, used_suit, depth)
 
 
-
-
     def play(self, top_card_id):
         top_value_index = bit_scan1(top_card_id & 0x0FF)
         top_suit_index = bit_scan1(top_card_id & 0xF00) - 8
@@ -190,19 +204,17 @@ class PCPlayer(Player):
         best_value_index = 8
         best_suit_index = 4
 
-        if self.values[top_suit_index] != 0:
-            best_value_index = bit_scan1(self.values[top_suit_index])
-            best_suit_index = top_suit_index
+        if self.values[top_suit_index] != 0x00:
+            best_value_index, best_suit_index = next(bit_list_generator(self.values[top_suit_index])), top_suit_index
 
-        if top_value_index < best_value_index and self.suits[top_value_index] != 0:
-            best_value_index = top_value_index
-            best_suit_index = bit_scan1(self.suits[top_value_index])
+        if best_value_index > top_value_index and self.suits[top_value_index] != 0x00:
+            best_value_index, best_suit_index = top_value_index, next(bit_list_generator(self.suits[top_value_index]))
 
         if best_suit_index != 4:
             self.clear_card(best_suit_index, best_value_index)
         elif self.suits[7] != 0:
             best_value_index = 7
-            best_suit_index = bit_scan1(self.suits[7])
+            best_suit_index = next(bit_list_generator(self.suits[7]))
             self.clear_card(best_suit_index, best_value_index)
 
         result = compute_id(best_suit_index + 8, best_value_index)
@@ -224,12 +236,11 @@ class PCPlayer(Player):
 
     def defend(self, top_card_id):
         value_id_index = bit_scan1((top_card_id & 0x0FF))
-        if self.suits[value_id_index] != 0:
-            suit_id_index = bit_scan1(self.suits[value_id_index])
+        if self.suits[value_id_index] != 0x00:
+            suit_id_index = next(bit_list_generator(self.suits[value_id_index]))
             self.clear_card(suit_id_index, value_id_index)
-
             return compute_id(suit_id_index + 8, value_id_index)
-        else:
+        else: #no card with this value_id
             return 4352
 
     def ask_about_svrsek(self):

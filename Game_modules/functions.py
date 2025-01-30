@@ -1,4 +1,5 @@
 import gmpy2
+from gmpy2 import bit_scan1
 def card_matches(top_card_id, checked_card_id):
     if checked_card_id == 4352 or (checked_card_id & 0x0FF == 0x080) or (checked_card_id & 0x0FF) == (top_card_id & 0x0FF) \
         or (checked_card_id & 0xF00) == (top_card_id & 0xF00):
@@ -14,8 +15,18 @@ def compute_linear_id(bit_id):
     suit_id_log = gmpy2.bit_scan1(bit_id >> 8)
     return suit_id_log * 8 + value_id_log
 
+def bit_list_generator(bit_list):
+    """
+    :param bit_list: list implemented in bits
+    :return: all positions of 1 (of ids) - (their reduced linear forms)
+    """
+    actual_id = bit_scan1(bit_list)
+    while actual_id is not None: #not None
+        yield actual_id
+        actual_id = bit_scan1(bit_list, actual_id + 1)
+
+
 def print_suit_value(card_id):
     suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule"]
     values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek"]
     print("suit: ", suits[gmpy2.bit_scan1(card_id & 0xF00)], "| value: ", values[gmpy2.bit_scan1(card_id & 0x0FF)], end="")
-
