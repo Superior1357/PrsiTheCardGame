@@ -26,6 +26,20 @@ def bit_list_generator(bit_list):
         actual_id = bit_scan1(bit_list, actual_id + 1)
 
 
+def compute_addition(value):
+    """
+    :param value: value of a card
+    :return: 3 for sedma, 2 for eso, 1 for other cards
+    """
+    if value < 2:  # eso or sedma
+        if value == 0:  # sedma
+            return 3
+        else:  # eso
+            return 2
+    else:  # granting no additional bonus
+        return 1
+
+
 def print_suit_value(card_id):
     suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule"]
     values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek"]

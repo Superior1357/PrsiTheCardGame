@@ -2,7 +2,7 @@
 import array
 
 #TODO: implement arrays instead of lists
-from Game_modules.functions import card_matches, compute_id, bit_list_generator
+from Game_modules.functions import *
 from gmpy2 import bit_scan1 as bit_scan1
 from random import shuffle
 
@@ -58,7 +58,7 @@ class Player:
         self.player_id = player_id
         self.number_of_cards = 0
 
-    def play(self, top_card_id):
+    def play(self, top_card_id, opponent_card_number):
         """
         implemented differently for each player type
         the player is normally on turn
@@ -104,6 +104,7 @@ class PCPlayer(Player):
         self.suits = [0] * 8 #sum of suit_ids of player's cards with this value
         self.values = [0] * 4 #sum of value_ids of player's cards with this suit
         self.depth = 2
+        self.best_suit_to_choose = 8 #for choosing svrsek
 
     def depth_search(self, used_value: int, used_suit: int, depth: int = None, speculating: bool = False) -> int:
         """
@@ -134,19 +135,6 @@ class PCPlayer(Player):
             """
             nonlocal suits_copy, values_copy, svrsky_count
 
-            def compute_addition(value):
-                """
-                :param value: value of a card
-                :return: 3 for sedma, 2 for eso, 1 for other cards
-                """
-                if value < 3:  # eso or sedma
-                    if value == 1:  # sedma
-                        return 3
-                    else:  # eso
-                        return 2
-                else: #granting no additional bonus
-                    return 1
-
             if actual_depth > 0:
                 #going through lists in DFS:
 
@@ -159,12 +147,10 @@ class PCPlayer(Player):
 
                     #we're not going through suits_copy[7] (svrsky) - would make no sense
                     for last_suit_id in bit_list_generator(suits_copy[top_value]):
-                        actual_path = search(top_value, last_suit_id, actual_depth-1)
+                        actual_path = search(top_value, last_suit_id, actual_depth-1) + compute_addition(top_value)
                         if actual_path > best_path:
                             best_path = actual_path
 
-                    #adding to best_path:
-                    best_path += compute_addition(top_value)
 
                 else:
                     svrsky_count -= 1
@@ -196,8 +182,16 @@ class PCPlayer(Player):
         if not speculating:
             return search(used_value, used_suit, depth)
 
+    def play33(self, top_card_id):
+        """
+        3 layers of play:
+            1st - the user has < than 3 cards => this player tries to play sedma first (or eso/svrsek) (not considering other cards)
+            2nd - the user has < than 5 cards => eso/sedma first, if it's tactical - it's the best evaluated path
+            3nd - the user has at least 5 cards => eso/sedma last (keeping for worse times), but still evaluating the path
+        :param top_card_id:
+        :return: the played card
+        """
 
-    def play(self, top_card_id):
         top_value_index = bit_scan1(top_card_id & 0x0FF)
         top_suit_index = bit_scan1(top_card_id & 0xF00) - 8
 
@@ -221,10 +215,121 @@ class PCPlayer(Player):
 
         return result
 
+    def play(self, top_card_id, opponent_card_number):
+        """
+        3 layers of play:
+            1st - the user has < than 3 cards => this player tries to play sedma first (or eso/svrsek) (not considering other cards)
+            2nd - the user has < than 4 cards => eso/sedma first, if it's tactical - it's the best evaluated path
+            3rd - all other possibilities => eso/sedma last (keeping for worse times), but still evaluating the path
+        :param top_card_id:
+        :return: the played card
+        """
+
+
+        top_value_index = bit_scan1(top_card_id & 0x0FF)
+        top_suit_index = bit_scan1(top_card_id & 0xF00) - 8
+
+        if opponent_card_number < 3: #trying to use sedma or eso first (if not possible, we will use layer 2)
+            current_best_value = 8
+            current_best_suit = 4
+
+            #looking for a value matching top card's suit
+            if self.values[top_suit_index] != 0x00:
+                current_best_value, current_best_suit = next(bit_list_generator(self.values[top_suit_index])), top_suit_index
+
+            if top_value_index < 2: #top card is eso or sedma
+                best_path = 0
+                if current_best_value == 0: #we have found a sedma (=> we're looking for other (better) cards of value sedma)
+                    if top_value_index == 0: #our sedma may not be the only possible one
+                        for sedma_suit in bit_list_generator(self.suits[0]): #we have to evaluate all cards of value sedma and choose the best one
+                            possible_path = self.depth_search(0, sedma_suit) + compute_addition(0)
+                            if possible_path > best_path:
+                                best_path = possible_path
+                                current_best_suit = sedma_suit
+
+                elif self.suits[top_value_index] != 0x00: #we haven't found a sedma, but we can still find something useful (even sedma)
+                    current_best_value = top_value_index
+                    for card_suit in bit_list_generator(self.suits[top_value_index]):
+                        possible_path = self.depth_search(top_value_index, card_suit) + compute_addition(current_best_value)
+                        if possible_path > best_path:
+                            best_path = possible_path
+                            current_best_suit = card_suit
+
+            if current_best_value < 2: #we have found either the best sedma or the best eso
+                self.clear_card(current_best_suit, current_best_value)
+                return compute_id(current_best_suit + 8, current_best_value)
+            """
+            else:
+                we will use layer 2
+                TODO: could help if I set depth to 1? (while loookig for a card in layer 2)
+                TODO: if 2 cards have the same path, consider lowering the depth and trying to do depth search again
+            """
+        elif opponent_card_number > 3: #layer 3 (the opponent has a lot of cards), trying not to use svrsek, sedma and eso
+            current_best_value = 8
+            current_best_suit = 4
+
+            best_path = 0
+            # we're going through cards with the same suit (top card's suit):
+            for value in bit_list_generator(self.values[top_suit_index] & 0x7C):  # svrsek, eso, sedma not now
+                path = self.depth_search(value, top_suit_index) + compute_addition(value)
+                if path > best_path:  # it is better to use this card instead
+                    best_path = path
+                    current_best_value = value
+                    current_best_suit = top_suit_index
+
+            if top_value_index > 2 and top_value_index != 7:
+                # we're going through cards with the same value (top card's value) (if top value is not svrsek or eso or sedma)
+                for suit in bit_list_generator(self.suits[top_value_index]):
+                    path = self.depth_search(top_value_index, suit) + compute_addition(top_value_index)
+                    if path > best_path:  # it is better to use this card instead
+                        best_path = path
+                        current_best_value = top_value_index
+                        current_best_suit = suit
+
+            if best_path > 1: #it makes sense to go this way
+                self.clear_card(current_best_suit, current_best_value)
+                return compute_id(current_best_suit + 8, current_best_value)
+
+
+        #layer 2, we're evaluating according to results of depth search
+        current_best_value = 8
+        current_best_suit = 4
+
+        best_path = 0
+        #we're going through cards with the same suit (top card's suit):
+        for value in bit_list_generator(self.values[top_suit_index] & 0x7F): #svrsky not now
+            path = self.depth_search(value, top_suit_index) + compute_addition(value)
+            if path > best_path: #it is better to use this card instead
+                best_path = path
+                current_best_value = value
+                current_best_suit = top_suit_index
+
+        if top_value_index != 7: #we're going through cards with the same value (top card's value) (if top value is not svrsek)
+            for suit in bit_list_generator(self.suits[top_value_index]):
+                path = self.depth_search(top_value_index, suit) + compute_addition(top_value_index)
+                if path > best_path: #it is better to use this card instead
+                    best_path = path
+                    current_best_value = top_value_index
+                    current_best_suit = suit
+
+        #now svrsky:
+        if self.suits[7] != 0x00: #there are some svrsky
+            for suit in range(4):
+                path = self.depth_search(7, suit) + compute_addition(7)
+                if path > best_path:
+                    best_path = path
+                    current_best_value = 7
+                    current_best_suit = bit_scan1(self.suits[7])
+                    self.best_suit_to_choose = suit + 8
+
+        self.clear_card(current_best_suit, current_best_value)
+        return compute_id(current_best_suit + 8, current_best_value)
+
     def clear_card(self, suit_index, value_index):
-        self.suits[value_index] -= (1 << suit_index)
-        self.values[suit_index] -= (1 << value_index)
-        self.number_of_cards -= 1
+        if value_index != 8:
+            self.suits[value_index] -= (1 << suit_index)
+            self.values[suit_index] -= (1 << value_index)
+            self.number_of_cards -= 1
 
     def draw_card(self, card_id):
         super().draw_card(card_id)
@@ -236,25 +341,30 @@ class PCPlayer(Player):
 
     def defend(self, top_card_id):
         value_id_index = bit_scan1((top_card_id & 0x0FF))
-        if self.suits[value_id_index] != 0x00:
-            suit_id_index = next(bit_list_generator(self.suits[value_id_index]))
+        suit_id_index = 0
+
+        best_path = 0
+        for suit in bit_list_generator(self.suits[value_id_index]):
+            actual_path = self.depth_search(value_id_index, suit) + compute_addition(value_id_index)
+            if actual_path > best_path:
+                best_path = actual_path
+                suit_id_index = suit
+
+        if best_path > 0:
             self.clear_card(suit_id_index, value_id_index)
             return compute_id(suit_id_index + 8, value_id_index)
         else: #no card with this value_id
             return 4352
 
     def ask_about_svrsek(self):
-        for value_index in range(8):
-            if self.suits[value_index] != 0:
-                return compute_id(bit_scan1(self.suits[value_index]) + 8, 7)
-        return  compute_id(8, 7) #the player has no cards, let's return srdce!
+        return compute_id(self.best_suit_to_choose, 7)
 
 class HumanPlayer(Player):
     def __init__(self, player_id, gui):
         super().__init__(player_id)
         self.gui = gui
 
-    def play(self, top_card_id):
+    def play(self, top_card_id, opponent_card_number):
         result = self.gui.input_prompt()
 
         while not card_matches(top_card_id, result):

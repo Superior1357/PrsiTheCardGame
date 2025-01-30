@@ -367,7 +367,7 @@ class TkinterGUI1:
                 self.change_player_info(1)
                 t0 = time()
                 if self.tasks_pending & 0x0C == 0x00: #not eso nor sedma
-                    result = self.opponent.play(self.actual_card)
+                    result = self.opponent.play(self.actual_card, self.user_cards_number)
                     delay = compute_wait(t0, time())
                     if result != 4352:
                         self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
