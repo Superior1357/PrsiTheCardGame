@@ -1,7 +1,7 @@
 from gmpy2 import bit_scan1
 
 from Game_modules.objects import PCPlayer, Decks
-from Game_modules.functions import print_suit_value, compute_linear_id, card_matches
+from Game_modules.functions import *
 from PIL import Image, ImageTk
 
 from functools import partial
@@ -39,6 +39,11 @@ class Primitive_Graphics_Interface:
     def what_suit_for_svrsek(self):
         return int(input("jaky chcete suit?").strip())
 
+class FakeGameLog:
+    def write(self, arg):
+        pass
+    def close(self):
+        pass
 
 class ImgAchiever:
     def __init__(self, pics_path, x_size, y_size, back_name = "back.png", pics_format = ".jpg"):
@@ -64,9 +69,11 @@ class TkinterGUI1:
             result = randint(0, 1)
             if result == value:
                 self.info_label.config(text="You are on turn!\nPlease, draw 4 cards")
+                self.game_log.write("The user is starting\n")
                 self.user_starting = True
             else:
                 self.info_label.config(text="Your opponent is on turn :(\nPlease, draw 4 cards")
+                self.game_log.write("The opponent is starting\n")
                 self.user_starting = False
             for i in range(1, 4, 2):
                 self.frame_buttons[i].place_forget()
@@ -88,7 +95,7 @@ class TkinterGUI1:
         self.screen_label_texts = ["You are on turn", "Your opponent is on turn"]
 
         #general variables:
-        self.player_cards = [0x000] * 4 #for every suit: which suits the player has
+        self.player_cards = [0x000] * 4 #for every suit: which values the player has
         self.tasks_pending = 0x00  # which proccesses are on go, if 0, then the player is not obliged to do anything particular
         self.minimal_delay = 1  # in seconds, at least how much time should it take the opponent to play his cards
         self.selected_card = None
@@ -104,6 +111,7 @@ class TkinterGUI1:
         self.screen_height = root.winfo_height()
         self.current_suit = 0x000
         self.actual_suit_icon = tkin.Label(text=self.suits[bit_scan1(self.actual_card >> 8)])
+        self.game_log = FakeGameLog() #in case no external game log is provided
 
         #setting variables from kwargs:
         for key, value in kwargs.items():
@@ -158,7 +166,7 @@ class TkinterGUI1:
         if card:
             self.unchoose_card()
             if self.tasks_pending & 0xF3 == 0x00: #eso, sedma or nothing else
-                if self.tasks_pending & 0x0B == 0x00: #not eso nor sedma is played
+                if self.tasks_pending & 0x0C == 0x00: #not eso nor sedma is played
                     if card_matches(self.actual_card, card):
                         self.put_and_set(card, player = self)
                     """
@@ -189,7 +197,9 @@ class TkinterGUI1:
             self.change_shown_suit(card & 0xF00)
             self.tasks_pending |= 0x01
             self.user_cards_number += 1
+
             self.player_cards[suit_linear] |= (card & 0x0FF)
+            self.game_log.write(f"the user is drawing a card: {return_suit_value(card)}\n")
 
         elif self.tasks_pending & 0x14 == 0x00: #the player has clicked the button again (and he's allowed to do that), let's update
             self.tasks_pending |= 0x10
@@ -218,10 +228,11 @@ class TkinterGUI1:
                 self.root.after(wait, partial(self.end_task_code, 0xEF))
 
 
-    def tell_suit(self, linear_suit_minus_8):
+    def tell_suit(self, reduced_suit):
         card_value_id = 0x080 #svrsek
-        card_value_id |= (1 << (linear_suit_minus_8 + 8))
+        card_value_id |= (1 << (reduced_suit + 8))
         self.info_frame.place_forget()
+        self.game_log.write(f"the user has chosen the suit: {return_suit(reduced_suit)}\n")
         self.update_actual_suit(card_value_id, self)
 
     def pass_eso(self):
@@ -229,6 +240,7 @@ class TkinterGUI1:
         if eso is played against me and I don't want to do anything.
         :return:
         """
+        self.game_log.write("the user is passing\n")
         self.tasks_pending &= 0xFA #getting_rid_of_eso
         self.pass_button.place_forget()
         self.opponent_play(self)
@@ -284,6 +296,11 @@ class TkinterGUI1:
         self.screen_info.config(text = self.screen_label_texts[info_id])
         self.root.update_idletasks()
 
+    def save_cards_to_log(self, values):
+        for suit in range(4):
+            if values[suit] != 0x00:    self.game_log.write(
+                f"\t{return_suit(suit)}: {[return_value(value) for value in bit_list_generator(values[suit])]}\n")
+
     def popup_info(self, what = 1):
         """
         ask the player about sth - choosing suit for svrsek, passing while not having an eso
@@ -322,16 +339,20 @@ class TkinterGUI1:
             linear_suit = bit_scan1(card_id >> 8)
             self.player_cards[linear_suit] -= value #getting rid of this card
             self.change_shown_suit(card_id & 0xF00)
+            self.game_log.write(f"the user is playing: {return_suit_value(card_id)}\n")
+
         else: #the player is the opponent
             self.opponent_cards_number -= 1
             if self.opponent_cards_number < 8:
                 self.opponent_cards[self.opponent_cards_number].place_forget()
+            self.game_log.write(f"the opponent is playing: {return_suit_value(card_id)}\n")
 
         if value == 0x080: #svrsek
             if player is self:
                 self.popup_info()
             else:
                 result = self.opponent.ask_about_svrsek()
+                self.game_log.write(f"the opponent has chosen the suit: {return_suit_value(result)}\n")
                 self.update_actual_suit(result, self.opponent)
         else:
             if value <= 2:  # eso or sedma
@@ -364,6 +385,9 @@ class TkinterGUI1:
 
         if player == self: #let the opponent play!
             if self.user_cards_number > 0:
+                self.game_log.write(f"\nthe opponent is on turn, the top card = {return_suit_value(self.actual_card)}\n"
+                                    f"opponent's cards:\n")
+                self.save_cards_to_log(self.opponent.values)
                 self.change_player_info(1)
                 t0 = time()
                 if self.tasks_pending & 0x0C == 0x00: #not eso nor sedma
@@ -387,27 +411,39 @@ class TkinterGUI1:
                             for _ in range(self.cards_to_draw):
                                 wait += self.opponent_draw(wait)
                             self.cards_to_draw = 0
+                        else: #it's just eso
+                            self.game_log.write("the opponent is passing\n")
 
                         self.tasks_pending &= 0xF3 #eso nor sedma is actual
                         self.root.after(wait, partial(self.opponent_play, self.opponent))
             else: #the user has won
+                self.game_log.write("the user has won\n")
                 self.popup_info(2)
                 self.tasks_pending |= 0xFF #kill switch
 
         else: #the self.opponent has just played
             if self.opponent.number_of_cards > 0:
+                self.game_log.write(f"\nthe user is on turn, top card = {return_suit_value(self.actual_card)}\n"
+                                    f"user's cards:\n")
+                self.save_cards_to_log(self.player_cards)
+
                 self.tasks_pending &= 0xEF
                 self.change_player_info(0)
             else: #the opponent has won
+                self.game_log.write("the opponent has won\n")
                 self.popup_info(3)
                 self.tasks_pending |= 0xFF
 
     def opponent_draw(self, extra_wait = 0):
         delay = 1000 * self.minimal_delay // 2
         i = self.opponent_cards_number % 8
-        self.root.after(delay + extra_wait, partial(self.opponent.draw_card, self.card_decks.draw()))
+        card_to_draw = self.card_decks.draw()
+        self.root.after(delay + extra_wait, partial(self.opponent.draw_card, card_to_draw))
         self.root.after(delay + extra_wait, partial(self.opponent_cards[i].place,
                                                     relx = 0.125 * i, rely = 0))
+        self.root.after(delay + extra_wait, partial(self.game_log.write,
+                                                    f"the opponent is drawing a card: {return_suit_value(card_to_draw)}\n"))
+
         self.opponent_cards_number += 1
 
         self.root.update_idletasks()
@@ -418,6 +454,7 @@ class TkinterGUI1:
 
     #called from the outer space:
     def mainloop(self):
+        self.game_log.write("new game:\n")
         self.tasks_pending |= 0x30  # the beginning, nothing is happening in the game itself
         self.popup_info(0)
         self.root.mainloop()

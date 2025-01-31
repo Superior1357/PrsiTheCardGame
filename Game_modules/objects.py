@@ -225,7 +225,6 @@ class PCPlayer(Player):
         :return: the played card
         """
 
-
         top_value_index = bit_scan1(top_card_id & 0x0FF)
         top_suit_index = bit_scan1(top_card_id & 0xF00) - 8
 
