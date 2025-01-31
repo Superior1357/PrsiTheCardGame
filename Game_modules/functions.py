@@ -1,3 +1,5 @@
+from importlib.metadata import pass_none
+
 import gmpy2
 from gmpy2 import bit_scan1
 def card_matches(top_card_id, checked_card_id):
@@ -44,3 +46,18 @@ def print_suit_value(card_id):
     suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule"]
     values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek"]
     print("suit: ", suits[gmpy2.bit_scan1(card_id & 0xF00)], "| value: ", values[gmpy2.bit_scan1(card_id & 0x0FF)], end="")
+
+def return_value(linear_value_id):
+    values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek", "nic"]
+    return values[linear_value_id]
+
+def return_suit(reduced_suit_id):
+    suits = ["srdce", "zalud", "list", "kule", "nic"]
+    return suits[reduced_suit_id]
+
+
+
+def return_suit_value(card_id):
+    suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule", "nic"]
+    values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek", "nic"]
+    return f"suit: {suits[gmpy2.bit_scan1(card_id & 0xF00)]} | value: {values[gmpy2.bit_scan1(card_id & 0x0FF)]}"

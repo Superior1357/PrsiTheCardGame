@@ -11,8 +11,9 @@ screen_height = root.winfo_height()
 
 img_achiever = ImgAchiever(pics_path="pics", x_size=screen_width//8, y_size=screen_height//4)
 
-GUI = TkinterGUI1(img_achiever , root, tk)
+GUI = TkinterGUI1(img_achiever , root, tk, game_log = open("game_log.txt", "w"))
 GUI.mainloop()
 
+GUI.game_log.close()
+
 #TODO: volitelne: custom utvareni decku
-#TODO: volitelne: vylepsit taktiku protivnika
