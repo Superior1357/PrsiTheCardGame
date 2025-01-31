@@ -118,7 +118,8 @@ class TkinterGUI1:
             setattr(self, key, value)
 
         #tkinter objects:
-        self.card_buttons = [tkin.Button(root, command = partial(self.choose_card,1 << i)) for i in range(8)]
+        self.card_frames = [tkin.Frame(self.root, height =int(0.95 * self.screen_height//4), width =int(0.95*self.screen_width//8)) for _ in range(8)]
+        self.card_buttons = [tkin.Button(self.card_frames[i], command = partial(self.choose_card,1 << i), borderwidth=0) for i in range(8)]
         self.top_card_button = tkin.Button(root, command = self.put_card)
         self.draw_button = tkin.Button(root, image = img_achiever.get_back(), command = self.draw_card)
         self.pass_button = tkin.Button(root, text = "pass", command = self.pass_eso)
@@ -133,6 +134,7 @@ class TkinterGUI1:
         ]
 
         #positioning tkinter objects:
+        for button in self.card_buttons: button.place(relx = 0.01, rely = 0.01)
         self.info_label.place(relx = 0.5, rely = 0.5, anchor="center")
         self.frame_buttons[1].config(text = heads_tails[0], command = partial(toss_a_coin,0))
         self.frame_buttons[1].place(relx = 3/9, rely = 0.75)
@@ -251,7 +253,9 @@ class TkinterGUI1:
         :param value: card of which value has been chosen
         :return: could mark a card as selected, changes self.selected_card to this card's id
         """
+        self.unchoose_card()
         self.selected_card = self.current_suit | value
+        self.card_frames[bit_scan1(value)].config(bg = "green")
 
     #not only button functions:
     def change_shown_suit(self, suit):
@@ -270,9 +274,11 @@ class TkinterGUI1:
                 button = self.card_buttons[i]
                 if cards & (1 << i) != 0x00:
                     button.config(image=self.img_achiever.get_image(bit_id= suit | (1 << i)))
-                    button.place(relx = 0.125*i, rely = 0.74)
+                    self.card_frames[i].place(relx = 0.125 * i, rely = 0.74)
+                    #button.place(relx = 0.125*i, rely = 0.74)
                 else:
-                    button.place_forget()
+                    self.card_frames[i].place_forget()
+                    #button.place_forget()
 
             self.current_suit = suit
             self.root.update_idletasks()  # to refresh all the cards
@@ -290,7 +296,11 @@ class TkinterGUI1:
         self.opponent_play(player)
 
     def unchoose_card(self):
+        if self.selected_card:
+            value = bit_scan1(self.selected_card)
+            self.card_frames[value].config(bg="")
         self.selected_card = None
+        self.root.update_idletasks()
 
     def change_player_info(self, info_id):
         self.screen_info.config(text = self.screen_label_texts[info_id])

@@ -1,5 +1,3 @@
-from importlib.metadata import pass_none
-
 import gmpy2
 from gmpy2 import bit_scan1
 def card_matches(top_card_id, checked_card_id):
