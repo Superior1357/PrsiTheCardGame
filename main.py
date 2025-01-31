@@ -1,5 +1,3 @@
-#TODO: ktery deck bude zrovna videt a ktery ne bude nejaka separatni promenna v main
-
 from Game_modules.functions import *
 from Game_modules.objects import *
 from Graphics_modules.Objects import Primitive_Graphics_Interface
