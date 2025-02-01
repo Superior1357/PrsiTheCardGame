@@ -33,7 +33,7 @@
 
     0x20 == 0010 0000 == začátek hry
 
-    0x40 == nepoužitý stav 
+    0x40 == přehazování karet v decku
 
     0x80 == nepoužitý stav 
 
