@@ -95,7 +95,8 @@ class TkinterGUI1:
         self.suits = ["srdce", "zaludy", "listy", "kule"]
         heads_tails = ["heads", "tails", "OK, let's play!"]
         self.svrsek_buttons_texts = ["srdce", "zaludy","listy", "kule", "OK, let's play!"]
-        self.label_texts = ["Please, choose either heads or tails", "Please, choose a suit","You have won!!!","You have lost :("]
+        self.label_texts = ["Please, choose either heads or tails", "Please, choose a suit","You have won!!!\nAnother round?",
+                            "You have lost :(\nAnother round?"]
         self.screen_label_texts = ["You are on turn", "Your opponent is on turn"]
 
         #general variables:
@@ -119,6 +120,7 @@ class TkinterGUI1:
         self.current_layer = 0
         self.actual_suit_icon = tkin.Label(text=self.suits[bit_scan1(self.actual_card >> 8)])
         self.game_log = FakeGameLog() #in case no external game log is provided
+        self.another_game = False
 
         #setting variables from kwargs:
         for key, value in kwargs.items():
@@ -172,7 +174,6 @@ class TkinterGUI1:
             else: #it's right
                 self.change_shown_layer((self.current_layer+1) % 4)
 
-
         #keyboard controlls:
         self.root.bind("<d>", self.unchoose_card) #"deselect"
         self.root.bind("<p>", self.put_card) #"put"
@@ -191,7 +192,6 @@ class TkinterGUI1:
 
             self.unchoose_card() #we don't need to keep any card selected
             self.change_shown_layer(self.current_layer) #updating
-
         elif self.tasks_pending & 0x01 != 0x00: #the user is drawing a card
             self.drawed_card, self.layer_cards[card_position] \
                 = self.layer_cards[card_position], self.drawed_card
@@ -390,9 +390,23 @@ class TkinterGUI1:
                     self.frame_buttons[i].config(text = self.svrsek_buttons_texts[i], command = partial(self.tell_suit, i))
                     self.frame_buttons[i].place(relx = (1 + 2*i)/9, rely = 0.75)
             elif what != 0: #the beginning or the end
-                for i in range(4):
-                    self.frame_buttons[i].place_forget()
+                def play_again():
+                    self.another_game = True
+                    self.root.quit()
 
+                def not_play_again():
+                    self.root.quit()
+
+                for i in (0,3):
+                    self.frame_buttons[i].place_forget()
+                if what == 2: #the user has won
+                    self.frame_buttons[1].config(text="Make him cry again!", command = play_again)
+                else: #the opponent has won
+                    self.frame_buttons[1].config(text="Vendetta!", command = play_again)
+                self.frame_buttons[2].config(text="No interest", command = not_play_again)
+
+                self.frame_buttons[1].place(relx = (1 + 2*1)/9, rely = 0.75)
+                self.frame_buttons[2].place(relx = (1 + 2*2)/9, rely = 0.75)
 
 
         self.info_frame.place(relx = 0.5, rely = 0.5, anchor = "center")
@@ -539,4 +553,5 @@ class TkinterGUI1:
         self.tasks_pending |= 0x30  # the beginning, nothing is happening in the game itself
         self.popup_info(0)
         self.root.mainloop()
+        return self.another_game
 

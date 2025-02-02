@@ -52,55 +52,10 @@ class Decks:
         self.top2 = 0
         self.draw_block = 1
 
-
-class Player:
+class PCPlayer:
     def __init__(self, player_id):
         self.player_id = player_id
         self.number_of_cards = 0
-
-    def play(self, top_card_id, opponent_card_number):
-        """
-        implemented differently for each player type
-        the player is normally on turn
-        :return: card_id
-        """
-        pass
-
-    def defend(self, top_card_id):
-        """
-        implemented differently for each player type
-        the player is on defence (eso, sedma)
-        :param top_card_id:
-        :return: card_id
-        """
-        pass
-
-    def ask_about_svrsek(self):
-        """
-
-        :return: card_id
-        """
-        pass
-
-    def draw_card(self, card_id):
-        """
-        implemented differently for each player type
-        :param card_id: which card the player got
-        """
-        self.number_of_cards += 1
-
-    def update_top_gui(self, topcard_id):
-        pass
-
-    def show_true_suit(self, topcard_id):
-        """
-        because of svrsek
-        """
-        pass
-
-class PCPlayer(Player):
-    def __init__(self, player_id):
-        super().__init__(player_id)
         self.suits = [0] * 8 #sum of suit_ids of player's cards with this value
         self.values = [0] * 4 #sum of value_ids of player's cards with this suit
         self.depth = 2
@@ -388,7 +343,7 @@ class HumanPlayer(Player):
         return result
 
     def draw_card(self, card_id):
-        super().draw_card(card_id)
+        self.number_of_cards += 1
         print("player ", self.player_id, "is drawing a card")
         self.gui.draw_card(card_id)
 

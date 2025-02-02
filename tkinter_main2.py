@@ -5,15 +5,19 @@ root = tk.Tk()
 
 root.title("Hra - prsi")
 root.attributes("-fullscreen", True)
+root.configure(background="#262626")
 
 screen_width = root.winfo_width()
 screen_height = root.winfo_height()
 
 img_achiever = ImgAchiever(pics_path="pics", x_size=int(0.95*screen_width//8), y_size=screen_height//4)
+carry_on = True #if the user wants to play again
 
-GUI = TkinterGUI1(img_achiever , root, tk, game_log = open("game_log.txt", "w"))
-GUI.mainloop()
+while carry_on:
+    for widget in root.winfo_children(): #clearing
+        widget.destroy()
 
-GUI.game_log.close()
+    GUI = TkinterGUI1(img_achiever , root, tk, game_log = open("game_log.txt", "w"))
+    carry_on = GUI.mainloop()
 
-#TODO: custom utvareni decku
+    GUI.game_log.close()
