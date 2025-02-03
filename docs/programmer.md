@@ -1,17 +1,49 @@
 # Programátorská dokumentace
 
 *Tady vysvětlete hlavní koncepty a strukturu vašeho programu. Pokud je váš program rozdělen do několika souborů, napište, k čemu každý soubor slouží a jakou funkcionalitu (třídy nebo funkce) v něm najdu. Pokud v programu používáte třídy, stručně popište význam těch nejdůležitějších (co mají za úkol).*
-**id karet:**
+**identifikace karet - základ:**
 
-    indexation of cards - every card has a suit and a value:
+    Každá karta je jednoznačně identifikována svým "suit" a "value". V definičních seznamech odpovídá index daného
+    suit/value svému "linear_id". To je ovšem využíváno pouze jako mezikrok.
+
+    Definiční seznamy pro indexaci karet:
     suits = [None, None, None, None, None, None, None, None, srdce, zalud, list, kule]
     values = [VII, eso, spodek, kral, VIII, IX, X, svrsek]
     
-    suit_id = 1 << (suits.index(suit))
-    value_id = 1 << (values.index(value))
+    Tedy například žaludová VIII má linear_suit_id == 9 a linear_value_id == 4.    
+
+    Využíváno je "reduced_linear_id" (zkracováno na "reduced"), pro které platí:
+        reduced_value_id == linear_value_id
+        reduced_suit_id == linear_suit_id - 8 
     
-    card_id = suit_id | value_id
-    no_card_id = (1 << 12) | (1 << 8)  == 4352
+    Poté dostaneme: linear_card_id == reduced_value_id + 8 * reduced_suit_id (každá karta je jednoznačně identifikována)
+    (pozor, jedná se opravdu o linear_card_id, tato identifikace karet je ale také využívána pouze výjimečně)
+
+**Identifikace karet - hlavní:**
+    
+    Momentálně nejvíce využívaný způsob identifikace karet je následující:
+    (tato sekce navazuje na předchozí "Identifikace karet - základ")
+
+    není-li řečeno jinak:
+        suit_id = 1 << (suits.index(suit))
+        value_id = 1 << (values.index(value))
+
+    Jelikož bitový posun doleva odpovídá umocňování čísla 2, tak například pro žaludovou VIII dostaneme:
+        suit_id == 1 << 9 == 2 ** 9 == 0x200
+        value_id == 1 << 4 == 2 ** 4 == 0x010
+
+    "Card_id" je poté definováno následovně:
+        card_id := suit_id | value_id
+
+    Tedy například pro žaludovou VIII dostaneme:
+        card_id == 0x200 | 0x010 == 0x210
+
+    Opět, takováto identifikace karet je jednoznačná.    
+    Dále je dodefinováno card_id "žádné karty":
+
+    no_card_id := (1 << 12) | (1 << 8)  == 4352
+
+    (zápis 4352 v deítkové soustavě se v kódu vyskytuje zcela běžně)
 
 **zdroj obrázků:**
     
@@ -37,6 +69,5 @@
 
     0x80 == nepoužitý stav 
 
-    upozornění: použití nepoužitých stavů v současné implementaci také zamezuje zahrát uživateli kartu
+    upozornění: použití nepoužitých stavů v současné implementaci také zamezuje zahrát uživateli kartu (a jiné)
 
-    

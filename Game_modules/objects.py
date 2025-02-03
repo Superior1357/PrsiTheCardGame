@@ -4,6 +4,10 @@ from gmpy2 import bit_scan1 as bit_scan1
 from random import shuffle
 
 class Decks:
+    """
+    data structure implementing 2 decks - "draw_deck" and "put_deck"
+    """
+
     def __init__(self):
         self.cards = [compute_id(suit_log, value_log) for suit_log in range(8,12) for value_log in range(8)]
         shuffle(self.cards)
