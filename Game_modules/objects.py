@@ -1,62 +1,96 @@
-#TODO: implement arrays instead of lists
+#TODO: implement arrays instead of lists (Deck().cards)
 from Game_modules.functions import *
 from gmpy2 import bit_scan1 as bit_scan1
 from random import shuffle
 
 class Decks:
     """
-    data structure implementing 2 decks - "draw_deck" and "put_deck"
-    """
+    data structure implementing 2 decks - deck 1 - used for drawing; and deck 2 - used for putting
+    cards represented by card_id
 
+    Principle:
+    list cards has fixed length == 32 (for all possible cards), while indexing, we have to use modulo 32
+    (we're doing cycles)
+    deck 2 - indexes: from top2 to ((top2 + len(top2) - 1) % 32 == draw_block) (top2 - highest, draw_block - lowest)
+    deck 1 - indexes: from (draw_block + 1) % 32 to top1 (top1 - highest, (draw_block + 1) % 32 - lowest)
+
+    Explanation:
+    Swapping of 2 decks is easily implemented like this rather than having 2 separated decks (as deques).
+    Also, it's more natural to have decks implemented as lists because of card mixing (shuffle).
+    (Disadvantage: some of its space is not used)
+    """
     def __init__(self):
-        self.cards = [compute_id(suit_log, value_log) for suit_log in range(8,12) for value_log in range(8)]
-        shuffle(self.cards)
-        self.top1 = 31 #index of top of deck 1 (indexed from the beginning, higher index == upper card)
-        self.top2 = 0 #index of top of deck 2 (indexed from the end, lower index == upper card)
-        self.draw_block = 0 #index of the lowest card in deck 2
-        #deck 1 always used for drawing
+        self.cards = [compute_id(suit_log, value_log) for suit_log in range(8,12)
+                      for value_log in range(8)] # list holding the card_ids
+
+        self.top1 = 31 # index of top of deck 1 (higher index == upper card)
+        self.top2 = 0 # index of top of deck 2 (lower index == upper card)
+        self.draw_block = 0 # index of the lowest card in deck 2
+
+        shuffle(self.cards)  # mixing all cards
 
     def draw(self):
-        #ALWAYS drawing indexes downwards
+        """
+        drawing from (virtual) deck 1, automatically swaps deck 1 and deck 2 when deck 1 is empty
+        (while keeping the top card of deck 2 as the top card of deck 2)
+        :return: a card (the card on top of deck 1)
+        """
         def swap_decks():
-            # TODO: ask about mixing of cards
-            self.draw_block = self.top2
-            self.mix()
+            """
+            swaps deck 1 and deck 2
+            :return: nothing
+            """
+            # TODO: ask about mixing of cards, do not do it automatically
+            self.draw_block = self.top2 # deck 2 now consists of 1 card only, deck 1 is prolonged (by the rest of deck 2)
+            # +: keeping cards in order
+            self.mix() # mixing cards
 
-        if self.top1 == self.draw_block: #deck 1 is empty
-            if self.top1 != self.top2: #we'll just swap the decks
+        if self.top1 == self.draw_block: # deck 1 is empty
+            if self.top1 != self.top2: # we'll just swap the decks
                 swap_decks()
-            else: #there's no card to be drawn
+            else: # there's no card to be drawn
                 raise RuntimeError("Not enough cards to draw")
 
-        card = self.cards[self.top1]
-        self.top1 = (self.top1 - 1) % 32
+        card = self.cards[self.top1] # the returned card
+        self.top1 = (self.top1 - 1) % 32 # the top card of deck 1 is now the next card
         return card
 
     def put(self, card_id):
-        self.top2 = (self.top2 - 1) % 32
-        self.cards[self.top2] = card_id
+        """
+        putting a card into deck 2 (on top of deck 2)
+        :param card_id: card_id of the card that is being put
+        :return: nothing
+        """
+        self.top2 = (self.top2 - 1) % 32 # new index
+        self.cards[self.top2] = card_id # putting the card to this index
 
     def get_top_id(self):
+        """
+        :return: card_id of the top card of deck 2
+        """
         return self.cards[self.top2]
 
     def mix(self):
-        #WARNING: all mixed cards must be in deck 1 (except for top2 - that one stays in deck2), otherwise, they'll be destroyed
-        if self.draw_block != self.top2:
+        """
+        a method that mixes all cards in decks (except for top2 - that one stays in deck2)
+        WARNING: all mixed cards must be in deck 1 (except for top2) - otherwise results in error
+        :return: nothing
+        """
+        if self.draw_block != self.top2: # not all card are in deck 1
             raise RuntimeError("there are more cards in deck 2")
 
-        mixed_sequence = []
-        if self.draw_block <= self.top1:
-            mixed_sequence.extend(self.cards[(self.draw_block + 1):self.top1+1])
-        else:
-            mixed_sequence.extend(self.cards[(self.draw_block+1):] + self.cards[:(self.top1+1)])
+        mixed_sequence = [] # card_ids that are being mixed
+        if self.draw_block <= self.top1: # we do not need to go "over the end" of self.cards
+            mixed_sequence.extend(self.cards[(self.draw_block + 1):self.top1+1]) # mixed deck 1
+        else: # the end of deck 1 is "higher" than top1
+            mixed_sequence.extend(self.cards[(self.draw_block+1):] + self.cards[:(self.top1+1)]) # mixed deck 1
 
         shuffle(mixed_sequence)
-        self.cards[0] = self.cards[self.top2]
-        self.cards[1:(len(mixed_sequence)+1)] = mixed_sequence
+        self.cards[0] = self.cards[self.top2] # setting index 0's value to card_id of top of deck 2
+        self.cards[1:(len(mixed_sequence)+1)] = mixed_sequence # copying mixed sequence (deck 1) back into self.cards
 
-        self.top1 = len(mixed_sequence)
-        self.top2, self.draw_block = 0, 0
+        self.top1 = len(mixed_sequence) # new index for top 1
+        self.top2, self.draw_block = 0, 0 # adjusting
 
 class PCPlayer:
     def __init__(self, player_id):

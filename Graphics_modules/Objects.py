@@ -439,7 +439,7 @@ class TkinterGUI1:
                 else: #value == 0x002 (eso)
                     self.tasks_pending |= 0x04
                     if player is not self: # the player is the opponent
-                        self.pass_button.place(x=100, y=300)
+                        self.pass_button.place(relx=0, rely=0.5)
                         self.root.update_idletasks()
                     else: #pass button has not been used:
                         self.pass_button.place_forget()
