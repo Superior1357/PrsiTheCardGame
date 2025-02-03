@@ -1,0 +1,484 @@
+new game:
+The user is starting
+the user is drawing a card: suit: list | value: svrsek
+the opponent is drawing a card: suit: list | value: X
+the user is drawing a card: suit: zalud | value: IX
+the opponent is drawing a card: suit: list | value: VIII
+the user is drawing a card: suit: srdce | value: VII
+the opponent is drawing a card: suit: zalud | value: eso
+the user is drawing a card: suit: srdce | value: kral
+the opponent is drawing a card: suit: zalud | value: kral
+
+the user is on turn, top card = suit: kule | value: eso
+user's cards:
+	srdce: ['VII', 'kral']
+	zalud: ['IX']
+	list: ['svrsek']
+the user is drawing a card: suit: kule | value: VIII
+
+the opponent is on turn, the top card = suit: kule | value: eso
+opponent's cards:
+	zalud: ['eso', 'kral']
+	list: ['VIII', 'X']
+the opponent is playing: suit: zalud | value: eso
+
+the user is on turn, top card = suit: zalud | value: eso
+user's cards:
+	srdce: ['VII', 'kral']
+	zalud: ['IX']
+	list: ['svrsek']
+	kule: ['VIII']
+the user is passing
+
+the opponent is on turn, the top card = suit: zalud | value: eso
+opponent's cards:
+	zalud: ['kral']
+	list: ['VIII', 'X']
+the opponent is playing: suit: zalud | value: kral
+
+the user is on turn, top card = suit: zalud | value: kral
+user's cards:
+	srdce: ['VII', 'kral']
+	zalud: ['IX']
+	list: ['svrsek']
+	kule: ['VIII']
+the user is playing: suit: srdce | value: kral
+
+the opponent is on turn, the top card = suit: srdce | value: kral
+opponent's cards:
+	list: ['VIII', 'X']
+the opponent is drawing a card: suit: srdce | value: spodek
+
+the user is on turn, top card = suit: srdce | value: kral
+user's cards:
+	srdce: ['VII']
+	zalud: ['IX']
+	list: ['svrsek']
+	kule: ['VIII']
+the user is playing: suit: srdce | value: VII
+
+the opponent is on turn, the top card = suit: srdce | value: VII
+opponent's cards:
+	srdce: ['spodek']
+	list: ['VIII', 'X']
+the opponent is drawing a card: suit: list | value: kral
+the opponent is drawing a card: suit: list | value: IX
+
+the user is on turn, top card = suit: srdce | value: VII
+user's cards:
+	zalud: ['IX']
+	list: ['svrsek']
+	kule: ['VIII']
+the user is playing: suit: list | value: svrsek
+the user has chosen the suit: zalud
+
+the opponent is on turn, the top card = suit: zalud | value: svrsek
+opponent's cards:
+	srdce: ['spodek']
+	list: ['kral', 'VIII', 'IX', 'X']
+the opponent is drawing a card: suit: kule | value: X
+
+the user is on turn, top card = suit: zalud | value: svrsek
+user's cards:
+	zalud: ['IX']
+	kule: ['VIII']
+the user is playing: suit: zalud | value: IX
+
+the opponent is on turn, the top card = suit: zalud | value: IX
+opponent's cards:
+	srdce: ['spodek']
+	list: ['kral', 'VIII', 'IX', 'X']
+	kule: ['X']
+the opponent is playing: suit: list | value: IX
+
+the user is on turn, top card = suit: list | value: IX
+user's cards:
+	kule: ['VIII']
+the user is drawing a card: suit: srdce | value: VIII
+
+the opponent is on turn, the top card = suit: list | value: IX
+opponent's cards:
+	srdce: ['spodek']
+	list: ['kral', 'VIII', 'X']
+	kule: ['X']
+the opponent is playing: suit: list | value: kral
+
+the user is on turn, top card = suit: list | value: kral
+user's cards:
+	srdce: ['VIII']
+	kule: ['VIII']
+the user is drawing a card: suit: kule | value: IX
+
+the opponent is on turn, the top card = suit: list | value: kral
+opponent's cards:
+	srdce: ['spodek']
+	list: ['VIII', 'X']
+	kule: ['X']
+the opponent is playing: suit: list | value: VIII
+
+the user is on turn, top card = suit: list | value: VIII
+user's cards:
+	srdce: ['VIII']
+	kule: ['VIII', 'IX']
+the user is playing: suit: kule | value: VIII
+
+the opponent is on turn, the top card = suit: kule | value: VIII
+opponent's cards:
+	srdce: ['spodek']
+	list: ['X']
+	kule: ['X']
+the opponent is playing: suit: kule | value: X
+
+the user is on turn, top card = suit: kule | value: X
+user's cards:
+	srdce: ['VIII']
+	kule: ['IX']
+the user is playing: suit: kule | value: IX
+
+the opponent is on turn, the top card = suit: kule | value: IX
+opponent's cards:
+	srdce: ['spodek']
+	list: ['X']
+the opponent is drawing a card: suit: zalud | value: X
+
+the user is on turn, top card = suit: kule | value: IX
+user's cards:
+	srdce: ['VIII']
+the user is drawing a card: suit: list | value: eso
+
+the opponent is on turn, the top card = suit: kule | value: IX
+opponent's cards:
+	srdce: ['spodek']
+	zalud: ['X']
+	list: ['X']
+the opponent is drawing a card: suit: kule | value: svrsek
+
+the user is on turn, top card = suit: kule | value: IX
+user's cards:
+	srdce: ['VIII']
+	list: ['eso']
+the user is drawing a card: suit: srdce | value: X
+
+the opponent is on turn, the top card = suit: kule | value: IX
+opponent's cards:
+	srdce: ['spodek']
+	zalud: ['X']
+	list: ['X']
+	kule: ['svrsek']
+the opponent is playing: suit: kule | value: svrsek
+the opponent has chosen the suit: suit: zalud | value: svrsek
+
+the user is on turn, top card = suit: zalud | value: svrsek
+user's cards:
+	srdce: ['VIII', 'X']
+	list: ['eso']
+the user is drawing a card: suit: kule | value: spodek
+
+the opponent is on turn, the top card = suit: zalud | value: svrsek
+opponent's cards:
+	srdce: ['spodek']
+	zalud: ['X']
+	list: ['X']
+the opponent is playing: suit: zalud | value: X
+
+the user is on turn, top card = suit: zalud | value: X
+user's cards:
+	srdce: ['VIII', 'X']
+	list: ['eso']
+	kule: ['spodek']
+the user is playing: suit: srdce | value: X
+
+the opponent is on turn, the top card = suit: srdce | value: X
+opponent's cards:
+	srdce: ['spodek']
+	list: ['X']
+the opponent is playing: suit: srdce | value: spodek
+
+the user is on turn, top card = suit: srdce | value: spodek
+user's cards:
+	srdce: ['VIII']
+	list: ['eso']
+	kule: ['spodek']
+the user is playing: suit: srdce | value: VIII
+
+the opponent is on turn, the top card = suit: srdce | value: VIII
+opponent's cards:
+	list: ['X']
+the opponent is drawing a card: suit: list | value: VII
+
+the user is on turn, top card = suit: srdce | value: VIII
+user's cards:
+	list: ['eso']
+	kule: ['spodek']
+the user is drawing a card: suit: srdce | value: eso
+
+the opponent is on turn, the top card = suit: srdce | value: VIII
+opponent's cards:
+	list: ['VII', 'X']
+the opponent is drawing a card: suit: zalud | value: spodek
+
+the user is on turn, top card = suit: srdce | value: VIII
+user's cards:
+	srdce: ['eso']
+	list: ['eso']
+	kule: ['spodek']
+the user is playing: suit: srdce | value: eso
+
+the opponent is on turn, the top card = suit: srdce | value: eso
+opponent's cards:
+	zalud: ['spodek']
+	list: ['VII', 'X']
+the opponent is passing
+
+the user is on turn, top card = suit: srdce | value: eso
+user's cards:
+	list: ['eso']
+	kule: ['spodek']
+the user is playing: suit: list | value: eso
+
+the opponent is on turn, the top card = suit: list | value: eso
+opponent's cards:
+	zalud: ['spodek']
+	list: ['VII', 'X']
+the opponent is passing
+
+the user is on turn, top card = suit: list | value: eso
+user's cards:
+	kule: ['spodek']
+the user is drawing a card: suit: zalud | value: VIII
+
+the opponent is on turn, the top card = suit: list | value: eso
+opponent's cards:
+	zalud: ['spodek']
+	list: ['VII', 'X']
+the opponent is playing: suit: list | value: VII
+
+the user is on turn, top card = suit: list | value: VII
+user's cards:
+	zalud: ['VIII']
+	kule: ['spodek']
+the user is drawing a card: suit: srdce | value: IX
+the user is drawing a card: suit: zalud | value: svrsek
+
+the opponent is on turn, the top card = suit: list | value: VII
+opponent's cards:
+	zalud: ['spodek']
+	list: ['X']
+the opponent is playing: suit: list | value: X
+
+the user is on turn, top card = suit: list | value: X
+user's cards:
+	srdce: ['IX']
+	zalud: ['VIII', 'svrsek']
+	kule: ['spodek']
+the user is playing: suit: zalud | value: svrsek
+the user has chosen the suit: srdce
+
+the opponent is on turn, the top card = suit: srdce | value: svrsek
+opponent's cards:
+	zalud: ['spodek']
+the opponent is drawing a card: suit: kule | value: kral
+
+the user is on turn, top card = suit: srdce | value: svrsek
+user's cards:
+	srdce: ['IX']
+	zalud: ['VIII']
+	kule: ['spodek']
+the user is playing: suit: srdce | value: IX
+
+the opponent is on turn, the top card = suit: srdce | value: IX
+opponent's cards:
+	zalud: ['spodek']
+	kule: ['kral']
+the opponent is drawing a card: suit: list | value: spodek
+
+the user is on turn, top card = suit: srdce | value: IX
+user's cards:
+	zalud: ['VIII']
+	kule: ['spodek']
+the user is drawing a card: suit: zalud | value: VII
+
+the opponent is on turn, the top card = suit: srdce | value: IX
+opponent's cards:
+	zalud: ['spodek']
+	list: ['spodek']
+	kule: ['kral']
+the opponent is drawing a card: suit: kule | value: VII
+
+the user is on turn, top card = suit: srdce | value: IX
+user's cards:
+	zalud: ['VII', 'VIII']
+	kule: ['spodek']
+the user is drawing a card: suit: srdce | value: svrsek
+
+the opponent is on turn, the top card = suit: srdce | value: IX
+opponent's cards:
+	zalud: ['spodek']
+	list: ['spodek']
+	kule: ['VII', 'kral']
+the opponent is drawing a card: suit: list | value: VIII
+
+the user is on turn, top card = suit: srdce | value: IX
+user's cards:
+	srdce: ['svrsek']
+	zalud: ['VII', 'VIII']
+	kule: ['spodek']
+the user is playing: suit: srdce | value: svrsek
+the user has chosen the suit: zalud
+
+the opponent is on turn, the top card = suit: zalud | value: svrsek
+opponent's cards:
+	zalud: ['spodek']
+	list: ['spodek', 'VIII']
+	kule: ['VII', 'kral']
+the opponent is playing: suit: zalud | value: spodek
+
+the user is on turn, top card = suit: zalud | value: spodek
+user's cards:
+	zalud: ['VII', 'VIII']
+	kule: ['spodek']
+the user is playing: suit: zalud | value: VII
+
+the opponent is on turn, the top card = suit: zalud | value: VII
+opponent's cards:
+	list: ['spodek', 'VIII']
+	kule: ['VII', 'kral']
+the opponent is playing: suit: kule | value: VII
+
+the user is on turn, top card = suit: kule | value: VII
+user's cards:
+	zalud: ['VIII']
+	kule: ['spodek']
+the user is drawing a card: suit: list | value: VII
+the user is drawing a card: suit: zalud | value: svrsek
+the user is drawing a card: suit: srdce | value: VII
+the user is drawing a card: suit: list | value: svrsek
+
+the opponent is on turn, the top card = suit: kule | value: VII
+opponent's cards:
+	list: ['spodek', 'VIII']
+	kule: ['kral']
+the opponent is playing: suit: kule | value: kral
+
+the user is on turn, top card = suit: kule | value: kral
+user's cards:
+	srdce: ['VII']
+	zalud: ['VIII', 'svrsek']
+	list: ['VII', 'svrsek']
+	kule: ['spodek']
+the user is playing: suit: zalud | value: svrsek
+the user has chosen the suit: srdce
+
+the opponent is on turn, the top card = suit: srdce | value: svrsek
+opponent's cards:
+	list: ['spodek', 'VIII']
+the opponent is drawing a card: suit: list | value: kral
+
+the user is on turn, top card = suit: srdce | value: svrsek
+user's cards:
+	srdce: ['VII']
+	zalud: ['VIII']
+	list: ['VII', 'svrsek']
+	kule: ['spodek']
+the user is playing: suit: srdce | value: VII
+
+the opponent is on turn, the top card = suit: srdce | value: VII
+opponent's cards:
+	list: ['spodek', 'kral', 'VIII']
+the opponent is drawing a card: suit: kule | value: VIII
+the opponent is drawing a card: suit: zalud | value: eso
+
+the user is on turn, top card = suit: srdce | value: VII
+user's cards:
+	zalud: ['VIII']
+	list: ['VII', 'svrsek']
+	kule: ['spodek']
+the user is playing: suit: list | value: VII
+
+the opponent is on turn, the top card = suit: list | value: VII
+opponent's cards:
+	zalud: ['eso']
+	list: ['spodek', 'kral', 'VIII']
+	kule: ['VIII']
+the opponent is drawing a card: suit: kule | value: IX
+the opponent is drawing a card: suit: list | value: X
+
+the user is on turn, top card = suit: list | value: VII
+user's cards:
+	zalud: ['VIII']
+	list: ['svrsek']
+	kule: ['spodek']
+the user is playing: suit: list | value: svrsek
+the user has chosen the suit: zalud
+
+the opponent is on turn, the top card = suit: zalud | value: svrsek
+opponent's cards:
+	zalud: ['eso']
+	list: ['spodek', 'kral', 'VIII', 'X']
+	kule: ['VIII', 'IX']
+the opponent is playing: suit: zalud | value: eso
+
+the user is on turn, top card = suit: zalud | value: eso
+user's cards:
+	zalud: ['VIII']
+	kule: ['spodek']
+the user is passing
+
+the opponent is on turn, the top card = suit: zalud | value: eso
+opponent's cards:
+	list: ['spodek', 'kral', 'VIII', 'X']
+	kule: ['VIII', 'IX']
+the opponent is drawing a card: suit: list | value: eso
+
+the user is on turn, top card = suit: zalud | value: eso
+user's cards:
+	zalud: ['VIII']
+	kule: ['spodek']
+the user is playing: suit: zalud | value: VIII
+
+the opponent is on turn, the top card = suit: zalud | value: VIII
+opponent's cards:
+	list: ['eso', 'spodek', 'kral', 'VIII', 'X']
+	kule: ['VIII', 'IX']
+the opponent is playing: suit: list | value: VIII
+
+the user is on turn, top card = suit: list | value: VIII
+user's cards:
+	kule: ['spodek']
+the user is drawing a card: suit: srdce | value: VIII
+
+the opponent is on turn, the top card = suit: list | value: VIII
+opponent's cards:
+	list: ['eso', 'spodek', 'kral', 'X']
+	kule: ['VIII', 'IX']
+the opponent is playing: suit: list | value: eso
+
+the user is on turn, top card = suit: list | value: eso
+user's cards:
+	srdce: ['VIII']
+	kule: ['spodek']
+the user is passing
+
+the opponent is on turn, the top card = suit: list | value: eso
+opponent's cards:
+	list: ['spodek', 'kral', 'X']
+	kule: ['VIII', 'IX']
+the opponent is playing: suit: list | value: spodek
+
+the user is on turn, top card = suit: list | value: spodek
+user's cards:
+	srdce: ['VIII']
+	kule: ['spodek']
+the user is playing: suit: kule | value: spodek
+
+the opponent is on turn, the top card = suit: kule | value: spodek
+opponent's cards:
+	list: ['kral', 'X']
+	kule: ['VIII', 'IX']
+the opponent is playing: suit: kule | value: VIII
+
+the user is on turn, top card = suit: kule | value: VIII
+user's cards:
+	srdce: ['VIII']
+the user is playing: suit: srdce | value: VIII
+the user has won

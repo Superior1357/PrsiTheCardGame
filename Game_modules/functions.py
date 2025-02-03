@@ -1,5 +1,5 @@
-import gmpy2
 from gmpy2 import bit_scan1
+
 def card_matches(top_card_id, checked_card_id):
     if checked_card_id == 4352 or (checked_card_id & 0x0FF == 0x080) or (checked_card_id & 0x0FF) == (top_card_id & 0x0FF) \
         or (checked_card_id & 0xF00) == (top_card_id & 0xF00):
@@ -11,8 +11,8 @@ def compute_id(suit_id_log, value_id_log):
     return (1 << suit_id_log) | (1 << value_id_log)
 
 def compute_linear_id(bit_id):
-    value_id_log = gmpy2.bit_scan1(bit_id)
-    suit_id_log = gmpy2.bit_scan1(bit_id >> 8)
+    value_id_log = bit_scan1(bit_id)
+    suit_id_log = bit_scan1(bit_id >> 8)
     return suit_id_log * 8 + value_id_log
 
 def bit_list_generator(bit_list):
@@ -39,12 +39,6 @@ def compute_addition(value):
     else:  # granting no additional bonus
         return 1
 
-
-def print_suit_value(card_id):
-    suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule"]
-    values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek"]
-    print("suit: ", suits[gmpy2.bit_scan1(card_id & 0xF00)], "| value: ", values[gmpy2.bit_scan1(card_id & 0x0FF)], end="")
-
 def return_value(linear_value_id):
     values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek", "nic"]
     return values[linear_value_id]
@@ -53,9 +47,8 @@ def return_suit(reduced_suit_id):
     suits = ["srdce", "zalud", "list", "kule", "nic"]
     return suits[reduced_suit_id]
 
-
-
 def return_suit_value(card_id):
-    suits = [None, None, None, None, None, None, None, None, "srdce", "zalud", "list", "kule", "nic"]
-    values = ["VII", "eso", "spodek", "kral", "VIII", "IX", "X", "svrsek", "nic"]
-    return f"suit: {suits[gmpy2.bit_scan1(card_id & 0xF00)]} | value: {values[gmpy2.bit_scan1(card_id & 0x0FF)]}"
+    return f"suit: {return_suit(bit_scan1(card_id & 0xF00)-8)} | value: {return_value(bit_scan1(card_id))}"
+
+def print_suit_value(card_id):
+    print(return_suit_value(card_id), end = "")
