@@ -25,8 +25,8 @@
     (tato sekce navazuje na předchozí "Identifikace karet - základ")
 
     není-li řečeno jinak:
-        suit_id = 1 << (suits.index(suit))
-        value_id = 1 << (values.index(value))
+        suit_id = 1 << (suits.index(suit)) == 1 << linear_suit_id
+        value_id = 1 << (values.index(value)) == 1 << linear_value_id
 
     Jelikož bitový posun doleva odpovídá umocňování čísla 2, tak například pro žaludovou VIII dostaneme:
         suit_id == 1 << 9 == 2 ** 9 == 0x200

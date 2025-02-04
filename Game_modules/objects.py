@@ -1,7 +1,7 @@
 #TODO: implement arrays instead of lists (Deck().cards)
-from Game_modules.functions import *
-from gmpy2 import bit_scan1 as bit_scan1
-from random import shuffle
+from Game_modules.functions import * # see Game_modules.functions
+from gmpy2 import bit_scan1 as bit_scan1 # bit_scan1 finds the LSb of value 1 in a sequence of bits
+from random import shuffle # shuffles values in a list (used for card mixing)
 
 class Decks:
     """
@@ -20,7 +20,7 @@ class Decks:
     (Disadvantage: some of its space is not used)
     """
     def __init__(self):
-        self.cards = [compute_id(suit_log, value_log) for suit_log in range(8,12)
+        self.cards = [compute_id(suit_log, value_log) for suit_log in range(8, 12)
                       for value_log in range(8)] # list holding the card_ids
 
         self.top1 = 31 # index of top of deck 1 (higher index == upper card)
@@ -29,13 +29,13 @@ class Decks:
 
         shuffle(self.cards)  # mixing all cards
 
-    def draw(self):
+    def draw(self) -> int:
         """
         drawing from (virtual) deck 1, automatically swaps deck 1 and deck 2 when deck 1 is empty
         (while keeping the top card of deck 2 as the top card of deck 2)
         :return: a card (the card on top of deck 1)
         """
-        def swap_decks():
+        def swap_decks() -> None:
             """
             swaps deck 1 and deck 2
             :return: nothing
@@ -55,7 +55,7 @@ class Decks:
         self.top1 = (self.top1 - 1) % 32 # the top card of deck 1 is now the next card
         return card
 
-    def put(self, card_id):
+    def put(self, card_id: int) -> None:
         """
         putting a card into deck 2 (on top of deck 2)
         :param card_id: card_id of the card that is being put
@@ -64,13 +64,13 @@ class Decks:
         self.top2 = (self.top2 - 1) % 32 # new index
         self.cards[self.top2] = card_id # putting the card to this index
 
-    def get_top_id(self):
+    def get_top_id(self) -> int:
         """
         :return: card_id of the top card of deck 2
         """
         return self.cards[self.top2]
 
-    def mix(self):
+    def mix(self) -> None:
         """
         a method that mixes all cards in decks (except for top2 - that one stays in deck2)
         WARNING: all mixed cards must be in deck 1 (except for top2) - otherwise results in error
@@ -93,72 +93,78 @@ class Decks:
         self.top2, self.draw_block = 0, 0 # adjusting
 
 class PCPlayer:
-    def __init__(self, player_id):
-        self.player_id = player_id
-        self.number_of_cards = 0
-        self.suits = [0] * 8 #sum of suit_ids of player's cards with this value
-        self.values = [0] * 4 #sum of value_ids of player's cards with this suit
-        self.depth = 2
-        self.best_suit_to_choose = 8 #recommendation made by the algorithm, used, when sb. asks this player to choose a suit
+    def __init__(self, player_id: int):
+        self.player_id = player_id #identifying the player
+
+        self.number_of_cards = 0 #number of cards in the player's deck
+        self.suits = [0] * 8 # indexed by reduced_value_id, suits[reduced_id] == sum of (suit_ids >> 8) of player's cards with this value
+        self.values = [0] * 4 # indexed by reduced_suit_id, values[reduced_id] == sum of value_ids of player's cards with this suit
+
+        self.depth = 2 # maximum depth of DFS in depth_search (0 == immediately returning 0, no depth search)
+        self.best_suit_to_choose = 12 # linear_id, recommendation made by the algorithm,
+        # used, when sb. asks this player to choose a suit
 
     def depth_search(self, used_value: int, used_suit: int, depth: int = None, speculating: bool = False) -> int:
         """
-        using: linear reduction of used_value and used_suit
-        :param used_value: the value of the card that the PC player wants to play, will serve as the top for the following DFS
-        :param used_suit: the suit of the card that the PC player wants to play
-        :param speculating: True trying to guess, what the user will play (False: using only this player's cards)
+        :param used_value: reduced_id, the value of the card that the PC player wants to play,
+        will serve as the top for the following DFS
+        :param used_suit: reduced_id, the suit of the card that the PC player wants to play,(also TOP of DFS)
+        :param speculating: True: trying to guess, what the user will play (False: using only this player's cards) NOT implemented
         :param depth: limited depth of DFS
-        :return: evalution of the best path (not the path itself, because it will probably change)
+        :return: evaluation of the best (highest evaluated) path (not the path itself, because it will probably change)
         """
-        if depth is None:
+        if depth is None: # assigning, if it has not been assigned at function call
             depth = self.depth
 
-        suits_copy = self.suits.copy()
+        suits_copy = self.suits.copy() # making a copy of these lists, which are safe to change (and manipulate)
         values_copy = self.values.copy()
 
-        svrsky_count = 0
-        for _ in bit_list_generator(suits_copy[7]):#adding all svrsky
+        svrsky_count = 0 # how many cards of value svrsek this player has
+        for _ in bit_list_generator(suits_copy[7]): #adding all svrsky (we do not disguintish svrsky)
             svrsky_count += 1
 
-        def search(top_value, top_suit, actual_depth):
+        def search(top_value: int, top_suit: int, actual_depth: int) -> int:
             """
-            recursive function, looking for the best evaluated path
-            :param top_value: of a card
-            :param top_suit: of a card
+            recursive function, looking for the best evaluated path up to depth actual_depth)
+            :param top_value: reduced_id of the current (possible) top card
+            :param top_suit: reduced_id -||-
             :param actual_depth: the depth we're in
-            :return:
+            :return: evaluated path (which consists of the best combination of cards with the best evaluation)
             """
             nonlocal suits_copy, values_copy, svrsky_count
 
             if actual_depth > 0:
-                #going through lists in DFS:
+                # going through lists in DFS:
 
-                best_path = 0
+                best_path = 0 #lenght of the current best evaluated path (from all possible cards at this level)
 
-                if top_value != 7: #not a svrsek
-                    #deleting from the lists:
+                if top_value != 7: # current top value is not a svrsek - gone through separately later
+                    # deleting current top card id from the lists:
                     suits_copy[top_value] -= (1 << top_suit)
                     values_copy[top_suit] -= (1 << top_value)
 
-                    #we're not going through suits_copy[7] (svrsky) - would make no sense
+                    # we're not going through suits_copy[7] (svrsky) - would make no sense
                     value_addition = compute_addition(top_value)
+                    # looking for card matching top card's value:
                     for suit_id in bit_list_generator(suits_copy[top_value]):
                         best_path = max(best_path, search(top_value, suit_id, actual_depth - 1) + value_addition)
+                        # we're looking for the best evaluated path, that's why max of these 2
 
-                else:
+                else: # the top value is svrsek
                     svrsky_count -= 1
 
-                #used both for svrsky and non-svrsky:
-                for value_id in bit_list_generator(values_copy[top_suit] & 0x7F): #not considering svrsky
-                    best_path = max(best_path, search(value_id, top_suit, actual_depth - 1) + compute_addition(value_id))
+                # used both for top card value svrsky and non-svrsky, looking for a card matching top card's suit:
+                for value_id in bit_list_generator(values_copy[top_suit] & 0x7F): # not considering svrsky
+                    best_path = max(best_path, search(value_id, top_suit, actual_depth - 1) + compute_addition(
+                        value_id))
 
-                #trying a svrsek as the next card:
+                # trying a svrsek as the next card:
                 if svrsky_count > 0:
                     svrsek_addition = compute_addition(7)
-                    for suit in range(4):
+                    for suit in range(4): # trying all possible suits (since it's a svrsek)
                         best_path = max(best_path, search(7, suit, actual_depth - 1) + svrsek_addition)
 
-                #returning to lists:
+                # returning current top card to lists (it was placed at previous level. can be then used again):
                 if top_value != 7:
                     suits_copy[top_value] |= (1 << top_suit)
                     values_copy[top_suit] |= (1 << top_value)
@@ -167,32 +173,51 @@ class PCPlayer:
 
                 return best_path
 
-            else: #actual_depth = 0
+            else: # actual_depth = 0, the end
                 return 0
 
-        if not speculating:
-            return search(used_value, used_suit, depth)
+        if not speculating: # we're just going through this player's cards
+            return search(used_value, used_suit, depth) #returning th value of the best path for this top card value, suit
 
-    def play(self, top_card_id, opponent_card_number):
+    def play(self, top_card_id: int, opponent_card_number: int) -> int:
         """
+        used when eso and sedma haven't just been played against this player
         3 layers of play:
-            1st - the user has < than 3 cards => this player tries to play sedma first (or eso/svrsek) (not considering other cards)
-            2nd - the user has < than 4 cards => eso/sedma first, if it's tactical - it's the best evaluated path
-            3rd - all other possibilities => eso/sedma last (keeping for worse times), but still evaluating the path
-        :param top_card_id:
-        :return: the played card
+            1st - the user has < than 3 cards => this player tries to play sedma (or eso) first (prioritizing sedma over eso),
+            if not possible, trying layer 2
+            2nd - the user has < than 4 cards => playing according to the best evaluated path
+            3rd - all other possibilities => eso/sedma last (keeping for worse times), but still evaluating the path, \
+            if it is not possible or best_value == 1, we use layer 2
+        :param top_card_id: current card_id of card on top of deck 2
+        :return: the card_id that the player is playing or 4352
         """
 
-        def go_through_values(fixed_suit: int, bit_mask: int = 0xFF):
-            nonlocal best_path, best_value, best_suit
-            for value in bit_list_generator(self.values[fixed_suit] & bit_mask):  #going through positions of ones
-                possible_path = self.depth_search(value, fixed_suit) + compute_addition(value)
-                if possible_path > best_path:
+        def go_through_values(fixed_suit: int, bit_mask: int = 0xFF) -> None:
+            """
+            could change best_path, best_value, best_suit
+            finding the best card in player's deck corresponding to top card's suit
+            :param fixed_suit: we're looking for cards matching this suit (reduced_id)
+            :param bit_mask: what values to consider and what not
+            :return: the best card matching fixed_suit to be played now (considering bit_mask)
+            """
+            nonlocal best_path, best_value, best_suit #these are changed !!!
+            for value in bit_list_generator(self.values[fixed_suit] & bit_mask):  #going through reuced_ids of possible card
+                possible_path = self.depth_search(value, fixed_suit) + compute_addition(
+                    value)  #the best path if we choose this card
+                if possible_path > best_path: #possible path is better
                     best_path = possible_path
+                    #this card might be the best choice:
                     best_value = value
                     best_suit = fixed_suit
 
-        def go_through_suits(fixed_value: int, bit_mask: int = 0xFF):
+        def go_through_suits(fixed_value: int, bit_mask: int = 0xFF) -> None:
+            """
+            going through all cards (considering bit_mask) in player's deck corresponding to top card's value
+            everything similar to go_through_values
+            :param fixed_value: (reduced_id)
+            :param bit_mask: -||-
+            :return: -||- matching fixed_value -||-
+            """
             nonlocal best_path, best_value, best_suit
             for suit in bit_list_generator(self.suits[fixed_value] & bit_mask):  # going through positions of ones
                 possible_path = self.depth_search(fixed_value, suit) + compute_addition(fixed_value)
@@ -201,102 +226,127 @@ class PCPlayer:
                     best_value = fixed_value
                     best_suit = suit
 
+        # reduced_linear id (equivalent to indexes in self.suits and self.values):
         top_value_index = bit_scan1(top_card_id & 0x0FF)
         top_suit_index = bit_scan1(top_card_id & 0xF00) - 8
 
+        # the current best we have found (by default nothing):
         best_value = 8
         best_suit = 4
         best_path = 0
 
-        if opponent_card_number < 3: #trying to use sedma or eso first (if not possible, we will use layer 2)
+        if opponent_card_number < 3: # layer 1, trying to use sedma (or eso) first (if not possible, we will use layer 2)
 
-            #looking for a value matching top card's suit
+            # firstly, we're looking for the best value matching top card's suit:
             if self.values[top_suit_index] != 0x00:
                 best_value, best_suit = next(bit_list_generator(self.values[top_suit_index])), top_suit_index
 
+            # secondly, looking for value matching top card's value (if top card's value is eso or sedma)
             if top_value_index < 2: #top card is eso or sedma
                 if best_value == 0: #we have found a sedma (=> we're looking for other (better) cards of value sedma)
                     if top_value_index == 0: #our sedma may not be the only possible one
                         go_through_suits(0)
 
-                elif self.suits[top_value_index] != 0x00: #we haven't found a sedma, but we can still find something useful (even sedma)
-                    go_through_suits(top_value_index)
+                elif self.suits[top_value_index] != 0x00: #we haven't found a sedma, but we can still find something useful
+                    go_through_suits(top_value_index) # looking for cards corresponding to top_value_index
 
-            if best_value < 2: #we have found either the best sedma or the best eso
+            if best_value < 2: #we have found the best sedma (or the best eso)
                 self.clear_card(best_suit, best_value)
                 return compute_id(best_suit + 8, best_value)
             """
             else:
                 we will use layer 2
-                TODO: if 2 cards have the same path, consider speculating (if implemented)
+                TODO: if 2 cards have the same path evaluation, consider speculating (if implemented)
             """
 
         elif opponent_card_number > 3: #layer 3 (the opponent has a lot of cards), trying not to use svrsek, sedma and eso
             # we're going through cards with the same suit (top card's suit):
-            go_through_values(top_suit_index, 0x7C) # svrsek, eso, sedma not now
+            go_through_values(top_suit_index, 0x7C) # svrsek, eso, sedma excluded (by bitmask)
 
             if top_value_index > 2 and top_value_index != 7:
                 # we're going through cards with the same value (top card's value) (if top value is not svrsek or eso or sedma)
                 go_through_suits(top_value_index)
 
-            if best_path > 1: #it makes sense to go this way
+            if best_path > 1: #it makes sense to be satisfied with our result
                 self.clear_card(best_suit, best_value)
                 return compute_id(best_suit + 8, best_value)
 
 
-        #layer 2, we're evaluating according to results of depth search:
+        # layer 2, we're evaluating according to results of depth search:
+        # resetting these variables:
         best_value = 8
         best_suit = 4
         best_path = 0
 
         #we're going through cards with the same suit (top card's suit):
-        go_through_values(top_suit_index, 0x7F)
+        go_through_values(top_suit_index, 0x7F) #srvsek excluded
 
         if top_value_index != 7: #we're going through cards with the same value (top card's value) (if top value is not svrsek)
             go_through_suits(top_value_index)
 
-        #now svrsky:
+        #now svrsky (the only part that considers them, used as the last option):
         if self.suits[7] != 0x00: #there are some svrsky
-            for suit in range(4):
+            for suit in range(4): #we're considering all 4 possibilities and trying to find the best path
                 path = self.depth_search(7, suit) + compute_addition(7)
                 if path > best_path:
                     best_path = path
                     best_value = 7
                     best_suit = bit_scan1(self.suits[7])
-                    self.best_suit_to_choose = suit + 8
+                    self.best_suit_to_choose = suit + 8 # the player will be asked to choose a suit,
 
-        self.clear_card(best_suit, best_value)
-        return compute_id(best_suit + 8, best_value)
+        self.clear_card(best_suit, best_value)  # deleting from player's deck
+        return compute_id(best_suit + 8, best_value)  # returning card_id
 
-    def clear_card(self, suit_index, value_index):
-        if value_index != 8:
-            self.suits[value_index] -= (1 << suit_index)
-            self.values[suit_index] -= (1 << value_index)
+    def clear_card(self, reduced_suit: int, reduced_value: int) -> None:
+        """
+        clear a card from player's deck' (self. suits and values), doesn't control if a card really is in player's deck
+        :param reduced_suit: of cleared card
+        :param reduced_value: of clared card
+        :return: nothing
+        """
+        if reduced_value != 8: #the card exists (it is not "no card")
+            self.suits[reduced_value] -= (1 << reduced_suit)
+            self.values[reduced_suit] -= (1 << reduced_value)
             self.number_of_cards -= 1
 
-    def draw_card(self, card_id):
+    def draw_card(self, card_id: int) -> None:
+        """
+        adds card to player's deck
+        :param card_id: add card with card_id to player's deck (self. suits and values)
+        :return: nothing
+        """
         self.number_of_cards += 1
         value_id = card_id & 0x0FF
-        suit_id_reduction = card_id >> 8
-        self.values[bit_scan1(suit_id_reduction)] |= value_id
-        self.suits[bit_scan1(value_id)] |= suit_id_reduction
+        # bit_scan1(value_id) == linear_value, bit_scan1(card_id >> 8) == reduced_suit:
+        self.values[bit_scan1(card_id >> 8)] |= value_id
+        self.suits[bit_scan1(value_id)] |= card_id >> 8
 
-    def defend(self, top_card_id):
-        value_id_index = bit_scan1(top_card_id)
-        suit_id_index = 0
+    def defend(self, top_card_id: int) -> int:
+        """
+        for more detailed documentation see self.play (its functions)
+        used when sedma or eso has just been used against this player
+        :param top_card_id: the card on top of deck 2 (sedma or eso)
+        :return: card_id of card that this player is going to use or 4352
+        """
+        value_id_reduced = bit_scan1(top_card_id)
+        suit_id_reduced = 5
 
         best_path = 0
-        for suit in bit_list_generator(self.suits[value_id_index]):
-            actual_path = self.depth_search(value_id_index, suit) + compute_addition(value_id_index)
+        for suit in bit_list_generator(self.suits[value_id_reduced]): #going through all cards with value_id_reduced
+            actual_path = self.depth_search(value_id_reduced, suit) + compute_addition(value_id_reduced)
             if actual_path > best_path:
                 best_path = actual_path
-                suit_id_index = suit
+                suit_id_reduced = suit
 
-        if best_path > 0:
-            self.clear_card(suit_id_index, value_id_index)
-            return compute_id(suit_id_index + 8, value_id_index)
+        if best_path > 0: #we have found a card with the same value (and it's the best choice)
+            self.clear_card(suit_id_reduced, value_id_reduced)
+            return compute_id(suit_id_reduced + 8, value_id_reduced)
         else: #no card with this value_id
             return 4352
 
-    def ask_about_svrsek(self):
+    def ask_about_svrsek(self) -> int:
+        """
+        this player has just used svrsek, he's supposed to choose a suit (self.best_suit_to_choose)
+        :return: card_id of svrsek of desired suit
+        """
         return compute_id(self.best_suit_to_choose, 7)

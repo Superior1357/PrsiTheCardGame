@@ -193,7 +193,7 @@ class TkinterGUI1:
         self.actual_card = self.card_decks.get_top_id() #actual_card is the played one
         self.cards_to_draw = 4
 
-        #lists with suits:
+        #lists with strings that :
         heads_tails = ["heads", "tails", "OK, let's play!"]
         self.suits = ["srdce", "zaludy", "listy", "kule"]
         self.svrsek_buttons_texts = ["srdce", "zaludy","listy", "kule", "OK, let's play!"]
