@@ -1,7 +1,7 @@
 # Programátorská dokumentace
 
 *Tady vysvětlete hlavní koncepty a strukturu vašeho programu. Pokud je váš program rozdělen do několika souborů, napište, k čemu každý soubor slouží a jakou funkcionalitu (třídy nebo funkce) v něm najdu. Pokud v programu používáte třídy, stručně popište význam těch nejdůležitějších (co mají za úkol).*
-**identifikace karet - základ:**
+**Identifikace karet - základ:**
 
     Každá karta je jednoznačně identifikována svým "suit" a "value". V definičních seznamech odpovídá index daného
     suit/value svému "linear_id". To je ovšem využíváno pouze jako mezikrok.
@@ -18,6 +18,8 @@
     
     Poté dostaneme: linear_card_id == reduced_value_id + 8 * reduced_suit_id (každá karta je jednoznačně identifikována)
     (pozor, jedná se opravdu o linear_card_id, tato identifikace karet je ale také využívána pouze výjimečně)
+
+    (dodefinováno: linear_no_card_id := 32)
 
 **Identifikace karet - hlavní:**
     
@@ -52,7 +54,7 @@
 **význam stavů v TkinterGUI1:**
 
     0x01 == 0000 0001 == uživatel právě vytáhl kartu ze self.draw_decks (self.draw_button změnil svůj image na danou
-    kartu), čeká se, až uživatel opětovně stiskne self.draw_button, čímž se hráči karta zařadí do správného slotu už. karet
+    kartu), čeká se, až uživatel vloží svou kartu do nějakého slotu
 
     0x02 == 0000 0010 == čeká se, až uživatel "vylíže" počet karet daný self.cards_to_draw, nastává na začátku hry a 
     při situaci, kdy uživatel neopětuje zahrání karty hodnoty "sedma"
@@ -68,6 +70,8 @@
     0x40 == přehazování karet v decku
 
     0x80 == nepoužitý stav 
+
+    0xFF == konec hry
 
     upozornění: použití nepoužitých stavů v současné implementaci také zamezuje zahrát uživateli kartu (a jiné)
 

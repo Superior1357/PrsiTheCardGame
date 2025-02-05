@@ -94,7 +94,10 @@ class Decks:
 
 class PCPlayer:
     def __init__(self, player_id: int):
-        self.player_id = player_id #identifying the player
+        """
+        :param player_id: identifier of the player
+        """
+        self.player_id = player_id
 
         self.number_of_cards = 0 #number of cards in the player's deck
         self.suits = [0] * 8 # indexed by reduced_value_id, suits[reduced_id] == sum of (suit_ids >> 8) of player's cards with this value
@@ -106,6 +109,8 @@ class PCPlayer:
 
     def depth_search(self, used_value: int, used_suit: int, depth: int = None, speculating: bool = False) -> int:
         """
+        computes the best evaluated path (accroding to results of function compute_addition from Game_modules.functions)
+        if the player uses the card corresponding to used_suit and used_depth, measures up to a certain depth
         :param used_value: reduced_id, the value of the card that the PC player wants to play,
         will serve as the top for the following DFS
         :param used_suit: reduced_id, the suit of the card that the PC player wants to play,(also TOP of DFS)
@@ -113,6 +118,7 @@ class PCPlayer:
         :param depth: limited depth of DFS
         :return: evaluation of the best (highest evaluated) path (not the path itself, because it will probably change)
         """
+        #TODO: the program could remember the best possible path for every card in his deck (could save some time)
         if depth is None: # assigning, if it has not been assigned at function call
             depth = self.depth
 
@@ -195,13 +201,13 @@ class PCPlayer:
         def go_through_values(fixed_suit: int, bit_mask: int = 0xFF) -> None:
             """
             could change best_path, best_value, best_suit
-            finding the best card in player's deck corresponding to top card's suit
+            finding the best card in player's deck corresponding to top card's suit (fixed_suit)
             :param fixed_suit: we're looking for cards matching this suit (reduced_id)
             :param bit_mask: what values to consider and what not
             :return: the best card matching fixed_suit to be played now (considering bit_mask)
             """
             nonlocal best_path, best_value, best_suit #these are changed !!!
-            for value in bit_list_generator(self.values[fixed_suit] & bit_mask):  #going through reuced_ids of possible card
+            for value in bit_list_generator(self.values[fixed_suit] & bit_mask):  #going through reduced_ids of possible card
                 possible_path = self.depth_search(value, fixed_suit) + compute_addition(
                     value)  #the best path if we choose this card
                 if possible_path > best_path: #possible path is better
@@ -212,14 +218,14 @@ class PCPlayer:
 
         def go_through_suits(fixed_value: int, bit_mask: int = 0xFF) -> None:
             """
-            going through all cards (considering bit_mask) in player's deck corresponding to top card's value
-            everything similar to go_through_values
+            going through all cards (considering bit_mask) in player's deck corresponding to top card's value (fixed_value)
+            everything similar to go_through_values, for further info, see go_through_values
             :param fixed_value: (reduced_id)
             :param bit_mask: -||-
             :return: -||- matching fixed_value -||-
             """
             nonlocal best_path, best_value, best_suit
-            for suit in bit_list_generator(self.suits[fixed_value] & bit_mask):  # going through positions of ones
+            for suit in bit_list_generator(self.suits[fixed_value] & bit_mask):  # going through reduced id's of suits
                 possible_path = self.depth_search(fixed_value, suit) + compute_addition(fixed_value)
                 if possible_path > best_path:
                     best_path = possible_path
@@ -286,6 +292,7 @@ class PCPlayer:
 
         #now svrsky (the only part that considers them, used as the last option):
         if self.suits[7] != 0x00: #there are some svrsky
+            #TODO: would be ideal if the programm controlled whether the best path leads through another svrsek (different evaluation of svrsky could help)
             for suit in range(4): #we're considering all 4 possibilities and trying to find the best path
                 path = self.depth_search(7, suit) + compute_addition(7)
                 if path > best_path:

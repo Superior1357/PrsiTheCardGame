@@ -39,6 +39,7 @@ def compute_addition(linear_value: int) -> int:
     :param linear_value: linear (reduced) value_id of a card
     :return: 3 for sedma, 2 for eso, 1 for other cards
     """
+    #TODO: set the following constants statistically
     if linear_value < 2:  # eso or sedma
         if linear_value == 0:  # sedma
             return 3

@@ -20,6 +20,7 @@
     V takovém případě by hráč, který by po něm byl na řadě, lízal o 2 karty více.
 
     V případě, že v balíčku bude 0 karet, již vynesené karty se otočí (případně zamíchají) a hra pokračuje dál.
+    Pokud toto není možné, vyhrává hráč s nižším počtem karet.
 
 **Konec hry:**
     
