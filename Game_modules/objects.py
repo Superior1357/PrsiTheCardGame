@@ -121,7 +121,6 @@ class PCPlayer:
         :param depth: limited depth of DFS
         :return: evaluation of the best (highest evaluated) path (not the path itself, because it will probably change)
         """
-        #TODO: the program could remember the best possible path for every card in his deck (could save some time)
         if depth is None: depth = self.depth # assigning, if it has not been assigned at function call
         if depth_factor is None: depth_factor = self.depth_factor
 
