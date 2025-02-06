@@ -24,4 +24,4 @@
 
 **Konec hry:**
     
-    Hru vyhraje ten hráč, který se jako první zbaví všech karet.
+    Hru standardně vyhraje ten hráč, který se jako první zbaví všech karet.

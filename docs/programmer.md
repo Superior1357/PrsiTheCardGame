@@ -1,7 +1,5 @@
 # Programátorská dokumentace
 
-*Tady vysvětlete hlavní koncepty a strukturu vašeho programu. Pokud je váš program rozdělen do několika souborů, napište, k čemu každý soubor slouží a jakou funkcionalitu (třídy nebo funkce) v něm najdu. Pokud v programu používáte třídy, stručně popište význam těch nejdůležitějších (co mají za úkol).*
-
 ## Struktura programu
 
 **Program je logicky členěn na 3 části:**
@@ -213,7 +211,7 @@
 
     0x20 == 0010 0000 == začátek hry
 
-    0x40 == přehazování karet v decku
+    0x40 == přehazování karet v decku (nikoliv zařazování karty z balíčku)
 
     0xFF == konec hry
 
