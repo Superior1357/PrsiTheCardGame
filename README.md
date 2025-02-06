@@ -1,7 +1,5 @@
 # Zápočtový program
 
-*Tento soubor vhodně upravte. Text psaný kurzívou označuje instrukce pro vás, před odevzdáním ho smažte.*
-
 ## Specifikace
 
 základní implementace:

@@ -1,4 +1,4 @@
-#TODO: implement arrays instead of lists (Deck().cards)
+#TODO: implement arrays instead of lists (Deck.cards)
 from Game_modules.functions import * # see Game_modules.functions
 from gmpy2 import bit_scan1 as bit_scan1 # bit_scan1 finds the LSb of value 1 in a sequence of bits
 from random import shuffle # shuffles values in a list (used for card mixing)

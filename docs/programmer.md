@@ -1,8 +1,73 @@
 # Programátorská dokumentace
 
 *Tady vysvětlete hlavní koncepty a strukturu vašeho programu. Pokud je váš program rozdělen do několika souborů, napište, k čemu každý soubor slouží a jakou funkcionalitu (třídy nebo funkce) v něm najdu. Pokud v programu používáte třídy, stručně popište význam těch nejdůležitějších (co mají za úkol).*
-**Identifikace karet - základ:**
 
+## Struktura programu
+
+    Program je logicky členěn na 3 části: 
+        část řídící - obstarává hrubé spouštění ostatních částí (+ jejich konfiguraci)
+        tvořena souborem main.py (případně sandbox.py - tento slouží zejména k testování herní části)
+
+        část uživatelská (grafická) - tvořena grafickým rozhraním, tato část jako jediná obstarává komunikaci
+        s uživatelem, velmi úzce spjatá s vrstvou herní (ke správnému řízení hry je potřeba spolupráce těchto částí)
+        tvořena balíčkem Graphics_modules, adresářem pics (ve kterém uloženy používané obrázky); 
+        využívá i funkce a objekty z balíčku Game_modules
+
+        část herní (algoritmická) - obstarává logiku hry, řídí hru, kontroluje dodržování pravidel hry, 
+        součástí je i algoritmus pro hraní hry jako takové (tzv. protivník (PCPlayer, opponent))
+        tvořena balíčkem Game_modules; tvoří některé mechanismy objektu TkinterGUI1 v Graphics_modules.Objects
+
+## Používané externí balíčky
+
+**Mimo výše uvedené program využívá navíc následující balíčky z knihovny:**
+
+    tkinter - pomocí něj je budováno grafické rozhraní jako takové 
+
+    PIL - používán ke změně rozměrů používaných obrázků (aby se na obrzovce správně zobrazovaly), utváříme z něj 
+    obrázkové objekty, které vkládáme do tkinteru
+
+    functools - objekt partial: objekt partial se chová jako funkce, uchovává si ale vložené argumenty (využíváno pro 
+    správnou funčnost tkinter widgetů (např. Button), které vyžadují pro vykonání příkazu vložit funkci jako parametr)
+
+    time - funkce time: používáno k měření času (abychom zjistili, jestli je protivník dostatečně zpožděn)
+
+    random - funkce randint: náhodně vygeneruje hodnotu ze zadaného intervalu, používána při "hodu mincí" na začátku hry
+           - funkce shuffle: promíchá hodnoty v zadaném seznamu, používána k míchání karet
+    
+    gmpy2 - bitscan1 - funkce, která pro zadaný objekt (zde celé číslo) najde pozici prvního bitu (směrem od LSb a dané
+    pozice), který má hodnotu 1 (indexováno od 0), v případě, že žádný takový není, vrátí None (vše v konstantním čase)
+
+## Struktury a funkce
+
+### Graphics_modules.objects
+
+    Třída TkinterGUI1 - samotné grafické rozhraní, zaštiťuje veškerou komunikaci s uživatelem od počátku až po samotný
+    konec hry, je postaveno na tkinter; součástí je nejen grafická, ale i část herní části (tkinter plně oddělit 
+    tyto části nedovoluje)
+
+    Třída ImgArchiver - slouží k ukládání objektů PhotoImage (obrázků pro tkinter) do paměti + zprostředkovává přístup k nim,
+    provádí změnu velikosti obrázků
+
+    Třída FakeGameLog - pokud řídící část nepředá uživatelské části game_log, použije se tento (nic nedělající)
+
+### Game_modules.objects
+
+    Třída Decks - reprezentuje dva balíčky karet - jeden, do kterého je možné karty vkládat, a druhý, ze kterého je 
+    možné karty brát ("lízat"), v současné implementaci: pokud v "lízacím" balíčku dojdou karty, automaticky se do něj
+    dodají karty z balíčku odkládacího, které se zamíchají
+
+    Třída PCPlayer - reprezentuje protivníka (opponenta) - sám si drží svoje karty, hraje na základě pokynů "zvenčí",
+    snaží se vždy najít co nejlepší kombinaci karet, kterou může zahrát (více viz. popis herního algoritmu)
+
+### Game_modules.functions
+        
+
+    
+
+## Identifikace karet
+    
+**Základ:**
+    
     Každá karta je jednoznačně identifikována svým "suit" a "value". V definičních seznamech odpovídá index daného
     suit/value svému "linear_id". To je ovšem využíváno pouze jako mezikrok.
 
@@ -21,7 +86,7 @@
 
     (dodefinováno: linear_no_card_id := 32)
 
-**Identifikace karet - hlavní:**
+**Hlavní:**
     
     Momentálně nejvíce využívaný způsob identifikace karet je následující:
     (tato sekce navazuje na předchozí "Identifikace karet - základ")
