@@ -1,4 +1,4 @@
-from Graphics_modules.Objects import * # see Graphics_modules.Objects
+from Graphics_modules.objects import * # see Graphics_modules.Objects
 import tkinter as tk # see Python docs, for making GUI
 
 root = tk.Tk() # everything is going to be placed on thhis
