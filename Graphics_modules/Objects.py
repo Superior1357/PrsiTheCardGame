@@ -161,7 +161,7 @@ class TkinterGUI1:
                 elif self.positions_cards[card_position] != 4352: # other situations, the user has clicked on a slot that isn't empty (there's a card)
                     self.choose_card(card_position) # the slot's border will turn green or orange
 
-        def put_card(eventa=None) -> None:
+        def play_card(eventa=None) -> None:
             """
             deselect a card, place a card (play it) on top of deck 2 if game's rules allow it, otherwise turn top card button's border red
             :called by: top_card_button or key "p"
@@ -199,7 +199,7 @@ class TkinterGUI1:
             :return: nothing
             """
             nonlocal self
-            try: # in the unlikely event of the deck 1 becoming empty, we have to handle an exception raised by the decks
+            try:
                 if self.tasks_pending & 0x15 == 0x00:  # no eso or state 0x10 or 0x01 allowed
                     self.unchoose_card()
                     card = self.card_decks.draw() # card that is on top of deck 1, which the player just got
@@ -218,7 +218,7 @@ class TkinterGUI1:
                     self.draw_button.config(highlightbackground="red", borderwidth = 2)
                     self.root.after(500, partial(
                         self.draw_button.config, highlightbackground=self.root.cget("background"), borderwidth=0))
-            except RuntimeError:
+            except RuntimeError: # in the unlikely event of the deck 1 becoming empty, we have to handle an exception raised by the decks (or handling another not expected error)
                 self.handle_no_cards_in_decks()
 
         def pass_eso() -> None:
@@ -232,7 +232,7 @@ class TkinterGUI1:
                 self.game_log.write("the user is passing\n")
                 self.end_task_code(0xFA)  # getting rid of eso state
                 self.pass_button.place_forget() # this button won't be needed anymore
-                self.rival_play(self) # let the opponent play
+                self.rival_play(self)  # let the opponent play
 
 
         def arrow_clicked(event) -> None:
@@ -300,7 +300,7 @@ class TkinterGUI1:
             #buttons:
         self.card_buttons = [tkin.Button(root, command = partial(card_button_clicked,i), # 8 card_buttons for 32 possible cards
                                          image = img_archiver.get_image(4352), borderwidth=0) for i in range(8)]
-        self.top_card_button = tkin.Button(root, command = put_card) # card button, the player sees the top of deck 2 (putting_deck)
+        self.top_card_button = tkin.Button(root, command = play_card) # card button, the player sees the top of deck 2 (putting_deck)
         self.draw_button = tkin.Button(root, image = img_archiver.get_back(), command = draw_card) # represents deck 1 (drawing_deck)
         self.pass_button = tkin.Button(root, text = "pass", command = pass_eso) # pops up in case the opponent plays eso
         self.layer_buttons = [tkin.Button(root, text = f"Layer {i+1}", #indexed from 1 for users (for programmers: from 0)
@@ -343,7 +343,7 @@ class TkinterGUI1:
 
         #keyboard controlls:
         root.bind("<d>", self.unchoose_card) # "deselect"
-        root.bind("<p>", put_card) # "put"
+        root.bind("<p>", play_card) # "put"
         root.bind("<t>", draw_card) # "take"
         root.bind('<Left>', arrow_clicked) # changing current layer towards the left layer buttons
         root.bind('<Right>', arrow_clicked) # changing current layer towards the right layer buttons
@@ -360,7 +360,7 @@ class TkinterGUI1:
         card_id = compute_id(reduced_suit + 8, 7) # current top card is going to behave like this one (value is the same, but suit could be different)
         self.info_frame.place_forget()
         self.game_log.write(f"the user has chosen the suit: {return_suit(reduced_suit)}\n")
-        self.rival_play(self, card_id) # let the opponent play, we also have to set a new actual card
+        self.rival_play(self, card_id)  # let the opponent play, we also have to set a new actual card
 
     def unchoose_card(self, eventa=None) -> None:
         """
@@ -483,138 +483,163 @@ class TkinterGUI1:
         self.info_frame.place(relx = 0.5, rely = 0.5, anchor = "center") # placing info_frame to the centre of GUI
         self.root.update_idletasks()
 
-    def put_and_set(self, card_id, player, position=None):
+    def put_and_set(self, card_id: int, player, position: int = None) -> None:
         """
-        insert card to decks and delete from gui, change suits and let the opponent play
-        :param card_id:
-        :param player: who is putting the card
-        :return:
+        put card to deck 2,
+        handle special cards(sedma - cards to draw += 2, state 0x08;
+                             eso - pass button has to pop up (if the opponent has played eso) or disappear (the user played an eso against the opponent), state 0x04;
+                             svrsek - the player who has played it has to be asked about his choiceof suit)
+        handle all gui changes (change displayed opponent's card number, display the new top card of deck 2
+        remove the played card from its slot, (make the info frame popped up))
+        write into game_log
+
+        :param card_id: the card_id of card that has just been played by a player
+        :param player: the player who has played the card (either the user's GUI or the opponent)
+        :param position: the position of the card that has just been played by the user (if the player is the user)
+        :return: nothing
         """
-        self.tasks_pending |= 0x10
+        self.tasks_pending |= 0x10 # the user is not allowed to play and draw
 
-        self.card_decks.put(card_id)
-        self.top_card_button.config(image =self.img_archiver.get_image(card_id=card_id))
-        value = card_id & 0x0FF
+        self.card_decks.put(card_id) # placing the card on top of deck 2 (logically)
+        self.top_card_button.config(image =self.img_archiver.get_image(card_id=card_id)) # placing graphically
+        value = card_id & 0x0FF # card's value_id
 
-        if player == self:
+        if player == self: # the user has just played
             self.user_cards_number -= 1
-            linear_suit = bit_scan1(card_id >> 8)
-            self.player_cards[linear_suit] -= value #getting rid of this card
-            self.positions_cards[position] = 4352
-            layer = position // 8
-            if layer == self.current_layer: #the current layer is the card's
-                self.change_shown_layer(layer) #we have to update
+            reduced_suit = bit_scan1(card_id >> 8)
+            self.player_cards[reduced_suit] -= value # removing this card from player's cards
+            self.positions_cards[position] = 4352 # removing this card from player's cards
+            layer = position // 8 # the layer where the card was positioned
+            if layer == self.current_layer: # the current layer is the card's
+                self.change_shown_layer(layer) #we have to update (graphically remove the card)
 
             self.game_log.write(f"the user is playing: {return_suit_value(card_id)}\n")
 
-        else: #the player is the opponent
+        else: # the player is the opponent
             self.opponent_cards_number -= 1
 
-            if self.opponent_cards_number < 8:
-                self.opponent_cards[self.opponent_cards_number].place_forget()
+            if self.opponent_cards_number < 8: # the maximum displayed number of opponent's cards is 8
+                self.opponent_cards[self.opponent_cards_number].place_forget() # the exact number of opponent's cards has to be displayed (if < 8)
 
             self.game_log.write(f"the opponent is playing: {return_suit_value(card_id)}\n")
 
-        if value == 0x080: #svrsek
+        if value == 0x080: # svrsek
             if player is self:
-                self.popup_info()
-            else:
-                result = self.opponent.ask_about_svrsek()
+                self.popup_info() # the user has to be asked about svrsek (choice of suit)
+            else: # the player is the opponent
+                result = self.opponent.ask_about_svrsek() # the opponent has to be asked choice of suit
                 self.game_log.write(f"the opponent has chosen the suit: {return_suit_value(result)}\n")
-                self.rival_play(self.opponent, result)
-        else:
+                self.rival_play(self.opponent, result)  # let the user play
+        else: # not svrsek:
             if value <= 2:  # eso or sedma
-                if value == 0x001: #sedma
-                    self.tasks_pending |= 0x08
-                    self.cards_to_draw += 2
-                else: #value == 0x002 (eso)
-                    self.tasks_pending |= 0x04
-                    if player is not self: # the player is the opponent
-                        self.pass_button.place(relx=0, rely=0.5)
+                if value == 0x001: # sedma
+                    self.tasks_pending |= 0x08 # sedma is the only allowed card to be played now
+                    self.cards_to_draw += 2 # cummulating
+                else: # value == 0x002 (eso)
+                    self.tasks_pending |= 0x04 # eso is the only allowed card to be played now
+                    if player is not self: # the player is the opponent (the opponent has just played eso against the user)
+                        self.pass_button.place(relx=0, rely=0.5) # the user has the chance not to do anything (pass)
                         self.root.update_idletasks()
-                    else: #pass button has not been used:
-                        self.pass_button.place_forget()
-            self.rival_play(player, card_id)
+                    else:
+                        self.pass_button.place_forget() # if there is the pass button displayed, it has not been used, we have to remove it from the screen
+            self.rival_play(player, card_id)  # let the other player play
 
-    def rival_play(self, player, new_actual_card = None):
+    def rival_play(self, player, new_actual_card_id: int = None) -> None:
         """
-        bridge between play of 2 players
-        :param player: the player that has just played
+        the function has to:
+            switch the roles of players (the player who played won't and the player who didn't will play)
+            handle communication with the opponent
+            change actual card's id (and update actual suit's icon) if the player played any card
+            decide, whether a player has won
+
+        :param player: the player that played
+        :param new_actual_card_id: if the player played any card, this is its id (so that we can change actual_card and actual_suit_icon)
         :return: nothing
         """
 
         def update_actual_suit() -> None:
             """
-            tells the player what suit is actual and correct
+            change actual_card
+            changes actual_suit_icon (tells the player what suit is actual and correct)
             :return: nothing
             """
-            nonlocal self, new_actual_card
-            self.actual_card = new_actual_card
-            self.actual_suit_icon.config(text=return_suit(bit_scan1(self.actual_card >> 8)))
+            nonlocal self, new_actual_card_id
+            self.actual_card = new_actual_card_id
+            self.actual_suit_icon.config(text=return_suit(bit_scan1(self.actual_card >> 8))) # icon's text is the actual suit's text
             self.root.update_idletasks()
 
-        def compute_wait(time0, time1, minimal = self.minimal_delay):
-            difference = abs(time1 - time0) #in case sb. exchanged these two parameters
-            if difference < minimal:
-                return int((minimal - difference) * 1000) #in miliseconds
-            else:
-                return 0
+        def compute_wait(time0: float, time1: float, minimal: float = self.minimal_delay) -> int:
+            """
+            computes the delay of answer of the opponent (if the opponent played any card, drawing and passing time is different)
+            :param time0: first recorded time
+            :param time1: second recorded time
+            :param minimal: minimal difference between time0 and time1
+            :return: total amount of time of which the opponent should wait
+            """
+            nonlocal self
+            difference = abs(time1 - time0) # how much time passed betwen t0 and t1
+            if difference < minimal: # we have to set the opponent's delay so that it will look more natural
+                return int((minimal - difference) * 1000) # in miliseconds, the opponent will wait minimal delay time (in total)
+            else: # it has taken the opponent enough time to play his cards
+                return 0 # no more time to wait
 
         try:
-            if new_actual_card is not None: update_actual_suit()
-            if player == self: #let the opponent play!
-                if self.user_cards_number > 0:
+            if new_actual_card_id is not None: update_actual_suit() # the player played a card
+            if player == self: # let the opponent play
+                if self.user_cards_number > 0: # the user has not won
+                    # writing into game_log:
                     self.game_log.write(f"\nthe opponent is on turn, the top card = {return_suit_value(self.actual_card)}\n"
                                         f"opponent's cards:\n")
                     self.save_cards_to_log(self.opponent.values)
-                    self.whose_turn_is_it("opponent's")
-                    t0 = time()
-                    if self.tasks_pending & 0x0C == 0x00: #not eso nor sedma
-                        result = self.opponent.play(self.actual_card, self.user_cards_number)
-                        delay = compute_wait(t0, time())
-                        if result != 4352:
-                            self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
-                        else:
-                            wait = self.opponent_draw()
 
-                            self.root.after(wait, partial(self.rival_play,self.opponent))
-                    else: #eso or sedma (defending)
-                        result = self.opponent.defend(self.actual_card)
-                        if result != 4352:
+                    self.whose_turn_is_it("opponent's") # changing on_turn_info
+                    t0 = time()
+                    if self.tasks_pending & 0x0C == 0x00: # not eso nor sedma
+                        result = self.opponent.play(self.actual_card, self.user_cards_number) # opponent's decision
+                        delay = compute_wait(t0, time()) # how much time the opponent should wait
+                        if result != 4352: # the opponent is playing a card
+                            self.root.after(delay, partial(self.put_and_set, result, player = self.opponent)) # after the delay, let everything handle the put_and_set function
+                        else: # the opponent is drawing
+                            wait = self.opponent_draw() # give a card to the opponent, wait how much time it will take him to take the card
+
+                            self.root.after(wait, partial(self.rival_play,self.opponent)) # after the delay, let the user play
+                    else: # eso or sedma (the opponent is defending)
+                        result = self.opponent.defend(self.actual_card) # either a card or nothing
+                        if result != 4352: # the opponent has got a card with the same value
                             delay = compute_wait(t0, time())
                             self.root.after(delay, partial(self.put_and_set, result, player = self.opponent))
-                        else:
-
-                            wait = 0
-                            if self.cards_to_draw > 0:
-                                for _ in range(self.cards_to_draw):
-                                    wait += self.opponent_draw(wait)
-                                self.cards_to_draw = 0
-                            else: #it's just eso
+                        else: # the opponent hasn't got anything
+                            wait = 0 # how much time is the procedure  going to take the opponent
+                            if self.cards_to_draw > 0: # the opponent lost a "sedma fight"
+                                for _ in range(self.cards_to_draw): # the opponent has to take this number of cards
+                                    wait += self.opponent_draw(wait) # so that the user sees the animation looking good
+                                self.cards_to_draw = 0 # there are no more cards to draw
+                            else: # the opponent lost an "eso fight"
                                 wait = 500
                                 self.game_log.write("the opponent is passing\n")
 
-                            self.tasks_pending &= 0xF3 #eso nor sedma is actual
-                            self.root.after(wait, partial(self.rival_play,self.opponent))
-                else: #the user has won
+                            self.end_task_code(0xF3) # not eso nor sedma state is actual
+                            self.root.after(wait, partial(self.rival_play,self.opponent)) # let the user play
+                else: # the user has just won
                     self.game_log.write("the user has won\n")
-                    self.tasks_pending |= 0xFF #kill switch
-                    self.popup_info(2)
+                    self.tasks_pending |= 0xFF # game over
+                    self.popup_info(2) # inform the user about his victory
 
-            else: #the self.opponent has just played
-                if self.opponent.number_of_cards > 0:
+            else: # let the user play
+                if self.opponent.number_of_cards > 0: # the opponent has not won yet
+                    # writing into game_log:
                     self.game_log.write(f"\nthe user is on turn, top card = {return_suit_value(self.actual_card)}\n"
                                         f"user's cards:\n")
                     self.save_cards_to_log(self.player_cards)
 
-                    self.tasks_pending &= 0xEF
-                    self.whose_turn_is_it("your")
-                else: #the opponent has won
+                    self.end_task_code(0xEF) # the user is allowed to play/draw
+                    self.whose_turn_is_it("your") # setting the on_turn_info correctly
+                else: # the opponent has just won
                     self.game_log.write("the opponent has won\n")
-                    self.tasks_pending |= 0xFF
-                    self.popup_info(3)
+                    self.tasks_pending |= 0xFF # game over
+                    self.popup_info(3) # informing the user about his loss
 
-        except RuntimeError: #not enough cards in decks
+        except RuntimeError: #not enough cards in decks (or anything not expected)
             self.handle_no_cards_in_decks()
 
     def handle_no_cards_in_decks(self) -> None:
@@ -653,7 +678,7 @@ class TkinterGUI1:
     def end_task_code(self, code: int = 0) -> None:
         """
         bit ands tasks_pending with this code
-        :param code: code that is going to be bit anded on tasks_pending
+        :param code: code that is going to be bit-anded on tasks_pending
         :return: nothing
         """
         self.tasks_pending &= code
@@ -661,7 +686,7 @@ class TkinterGUI1:
     #called from the outer space (the only method):
     def mainloop(self) -> bool:
         """
-        called if the GUI is set-up and we want to start the game
+        called if the GUI is set up; and we want to start the game
         :return: information whether the user wants to carry on playing or not
         """
         self.game_log.write("new game:\n")
