@@ -33,7 +33,7 @@ def compute_linear_id(card_id: int) -> int:
     suit_reduced = bit_scan1(card_id >> 8)
     return suit_reduced * 8 + value_reduced
 
-def compute_addition(linear_value: int) -> int:
+def compute_addition(linear_value: int) -> float:
     """
     evaluates a card
     :param linear_value: linear (reduced) value_id of a card
@@ -42,11 +42,14 @@ def compute_addition(linear_value: int) -> int:
     #TODO: set the following constants statistically
     if linear_value < 2:  # eso or sedma
         if linear_value == 0:  # sedma
-            return 3
+            return 3.0
         else:  # eso
-            return 2
+            return 2.0
     else:  # granting no additional bonus
-        return 1
+        if linear_value == 7: # for svrsek, the player suffers a bit (because he lost a card that helps him)
+            return 0.9
+        else: # for any other card
+            return 1.0
 
 def return_value(reduced_value_id: int) -> str:
     """

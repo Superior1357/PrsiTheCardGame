@@ -103,11 +103,13 @@ class PCPlayer:
         self.suits = [0] * 8 # indexed by reduced_value_id, suits[reduced_id] == sum of (suit_ids >> 8) of player's cards with this value
         self.values = [0] * 4 # indexed by reduced_suit_id, values[reduced_id] == sum of value_ids of player's cards with this suit
 
+        self.depth_factor = 0.8 # result in every depth is going to be multiplied by this constant (so that results are more accurate)
         self.depth = 2 # maximum depth of DFS in depth_search (0 == immediately returning 0, no depth search)
         self.best_suit_to_choose = 12 # linear_id, recommendation made by the algorithm,
         # used, when sb. asks this player to choose a suit
 
-    def depth_search(self, used_value: int, used_suit: int, depth: int = None, speculating: bool = False) -> int:
+    def depth_search(self, used_value: int, used_suit: int, depth: int = None,
+                     depth_factor = None ,speculating: bool = False) -> float:
         """
         computes the best evaluated path (accroding to results of function compute_addition from Game_modules.functions)
         if the player uses the card corresponding to used_suit and used_depth, measures up to a certain depth
@@ -115,12 +117,13 @@ class PCPlayer:
         will serve as the top for the following DFS
         :param used_suit: reduced_id, the suit of the card that the PC player wants to play,(also TOP of DFS)
         :param speculating: True: trying to guess, what the user will play (False: using only this player's cards) NOT implemented
+        :param depth_factor: returned value in every depth is going to be multiplied by this constant
         :param depth: limited depth of DFS
         :return: evaluation of the best (highest evaluated) path (not the path itself, because it will probably change)
         """
         #TODO: the program could remember the best possible path for every card in his deck (could save some time)
-        if depth is None: # assigning, if it has not been assigned at function call
-            depth = self.depth
+        if depth is None: depth = self.depth # assigning, if it has not been assigned at function call
+        if depth_factor is None: depth_factor = self.depth_factor
 
         suits_copy = self.suits.copy() # making a copy of these lists, which are safe to change (and manipulate)
         values_copy = self.values.copy()
@@ -129,7 +132,7 @@ class PCPlayer:
         for _ in bit_list_generator(suits_copy[7]): #adding all svrsky (we do not disguintish svrsky)
             svrsky_count += 1
 
-        def search(top_value: int, top_suit: int, actual_depth: int) -> int:
+        def search(top_value: int, top_suit: int, actual_depth: int) -> float:
             """
             recursive function, looking for the best evaluated path up to depth actual_depth)
             :param top_value: reduced_id of the current (possible) top card
@@ -137,12 +140,12 @@ class PCPlayer:
             :param actual_depth: the depth we're in
             :return: evaluated path (which consists of the best combination of cards with the best evaluation)
             """
-            nonlocal suits_copy, values_copy, svrsky_count
+            nonlocal suits_copy, values_copy, svrsky_count, depth_factor
 
             if actual_depth > 0:
                 # going through lists in DFS:
 
-                best_path = 0 #lenght of the current best evaluated path (from all possible cards at this level)
+                best_path = 0.0 #evaluation of the current best path (from all possible cards at this level)
 
                 if top_value != 7: # current top value is not a svrsek - gone through separately later
                     # deleting current top card id from the lists:
@@ -177,10 +180,10 @@ class PCPlayer:
                 else:
                     svrsky_count += 1
 
-                return best_path
+                return best_path * depth_factor # the depth of this call has to be considered
 
             else: # actual_depth = 0, the end
-                return 0
+                return 0.0
 
         if not speculating: # we're just going through this player's cards
             return search(used_value, used_suit, depth) #returning th value of the best path for this top card value, suit
@@ -239,7 +242,7 @@ class PCPlayer:
         # the current best we have found (by default nothing):
         best_value = 8
         best_suit = 4
-        best_path = 0
+        best_path = 0.0
 
         if opponent_card_number < 3: # layer 1, trying to use sedma (or eso) first (if not possible, we will use layer 2)
 
@@ -273,7 +276,7 @@ class PCPlayer:
                 # we're going through cards with the same value (top card's value) (if top value is not svrsek or eso or sedma)
                 go_through_suits(top_value_index)
 
-            if best_path > 1: #it makes sense to be satisfied with our result
+            if best_path > 1.0: #it makes sense to be satisfied with our result
                 self.clear_card(best_suit, best_value)
                 return compute_id(best_suit + 8, best_value)
 
@@ -282,7 +285,7 @@ class PCPlayer:
         # resetting these variables:
         best_value = 8
         best_suit = 4
-        best_path = 0
+        best_path = 0.0
 
         #we're going through cards with the same suit (top card's suit):
         go_through_values(top_suit_index, 0x7F) #srvsek excluded
@@ -292,7 +295,6 @@ class PCPlayer:
 
         #now svrsky (the only part that considers them, used as the last option):
         if self.suits[7] != 0x00: #there are some svrsky
-            #TODO: would be ideal if the programm controlled whether the best path leads through another svrsek (different evaluation of svrsky could help)
             for suit in range(4): #we're considering all 4 possibilities and trying to find the best path
                 path = self.depth_search(7, suit) + compute_addition(7)
                 if path > best_path:
@@ -338,7 +340,7 @@ class PCPlayer:
         value_id_reduced = bit_scan1(top_card_id)
         suit_id_reduced = 5
 
-        best_path = 0
+        best_path = 0.0
         for suit in bit_list_generator(self.suits[value_id_reduced]): #going through all cards with value_id_reduced
             actual_path = self.depth_search(value_id_reduced, suit) + compute_addition(value_id_reduced)
             if actual_path > best_path:

@@ -3,7 +3,7 @@ from Game_modules.objects import *
 game_log = open("game_log.txt", "w")
 
 stat = [0,0]
-for _ in range(1): #argument: how many games to generate
+for _ in range(10): #argument: how many games to generate
     d = Decks()
     players = [PCPlayer(0), PCPlayer(1)]
 
@@ -33,9 +33,6 @@ for _ in range(1): #argument: how many games to generate
                 game_log.write(f"\tcards of suit {return_suit(suit)}: "
                                f"{[return_value(value) for value in bit_list_generator(players[on_turn].values[suit])]} \n")
 
-        print("player", on_turn, "is on turn |||", "top card - ", end="")
-        print_suit_value(top_card_id)
-        print("")
         if not defending:
             result = players[on_turn].play(top_card_id, opponent_card_number)
             if result != 4352:
@@ -78,10 +75,6 @@ for _ in range(1): #argument: how many games to generate
 
                 defending = False #for the next player
 
-    print("finalni karta je: ", end="")
-    print_suit_value(top_card_id)
-    print("")
-    print("the winner is ", on_turn)
     game_log.write(f"\nthe winner is player {players[on_turn].player_id}\n")
     stat[on_turn] += 1
 

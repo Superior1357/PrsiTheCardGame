@@ -3,7 +3,7 @@
 ## Instalace a spuštění
 
     Program se spustí příkazem: `python main.py`
-    (experimentální: vygenerování nějaké náhodné hry do game_logu: `python sandbox.py`)
+    (experimentální: vygenerování několika náhodných her do game_logu: `python sandbox.py`)
     
     Doporučený operační systém: macOS Sequoia (na jiných OS momentálně není odladěno)
     Použité balíčky z knihovny: gmpy2, PIL, tkinter, functools, time, random
@@ -70,6 +70,8 @@
     ohraničením). To je výzva pro to, aby si hráč kartu vložil do nějakého prázdného slotu ve svém decku (může vkládat
     do všech layerů). To provede kliknutím na daný prázdný slot. Pokud daný slot nebude prázdný, prohodí se hráči karta
     na vrcholu balíčku s kartou na pozici tohoto slotu. Hráč musí tuto kartu umístit do nějakého prázdného slotu.
+    POZOR! Pokud uživatel klikne na tento balíček a pravidla mu to umožňují, karta bude sejmuta, přestože bude mít 
+    vybranou zeleně nebo oranžově nějakou kartu (ta bude "odvybrána").
 
 #### Prohazování a přemisťování hráčových karet 
 

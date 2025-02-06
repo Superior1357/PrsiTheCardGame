@@ -182,16 +182,17 @@
     nezarhraje žádnou kartu a PCPlayer si tedy vystačí pouze se znalostí vlastních karet. Vyhodnocení probíhá
     průchodem do hloubky (s omezenou hloubkou), kdy na každé hladině se umístí nějaká karta (z omezeného počtu 
     hráčových karet) umístitelná na kartu předchozí. Hodnota takové cesty se spočítá jako součet ohodnocení 
-    jednotlivých karet na cestě (v současné implementaci bez zvážení, na jaké hladině se dané karty vyskytují). 
-    Algoritmus vrací pouze ohodnocení nejlepší cesty při zahrání dané karty. Danou první kartu zahranou na cestě
-    nezapočítává (protože byla vybrána mimo tento algoritmus DFS).
+    jednotlivých karet na cestě, přičemž algoritmus pomocí "hloubkového faktoru" (depth_factor) mění jejich ohodnocení
+    v závislosti na hloubce, ve které se karty na cestě vyskytují (tj. jinak bude ohodnocena cesta, kde sedmou začínáme,
+    a jinak cesta, kde sedmou končíme) Algoritmus vrací pouze ohodnocení nejlepší cesty při zahrání dané karty. 
+    Danou první kartu zahranou na cestě nezapočítává (protože byla vybrána mimo tento algoritmus DFS).
 
 #### Diskuze o vhodnosti algoritmu
 
     Algoritmus je plně postačující pro hru s průměrným uživatelem. Na druhou stranu, algoritmus nemusí najít vždy
     nejvýhodnější řešení, protože nebere v úvahu možný uživatelův protitah. Navíc ohodnocení karet není podloženo žádným
-    statistickým šetřením, což by bylo nezbytné pro úplnou správnost. Takové metody jsou ovšem pro naše potřeby příliš
-    pokročilé. (Zatím se nebere vpotaz ani úroveň, ve které kartu při DFS přidáváme)
+    statistickým šetřením (chcete-li: učením), což by bylo nezbytné pro úplnou správnost. Takové metody jsou ovšem 
+    pro naše potřeby příliš pokročilé.
 
 ## Dovysvětlení a jiné
 
@@ -219,6 +220,14 @@
 
     upozornění: použití nepoužitých stavů v současné implementaci také zamezuje zahrát uživateli kartu
 
+### Výpočet pozice karty na obrazovce
+
+    Karta je umístěna na nějakém layeru a její přesné umístění odpovídá jednomu z 8 buttonů (tzv. button_position).
+    Její card_id je tedy uloženo v seznamu layer_cards pod id (číslo_layeru * 8) + číslo buttonu.
+    Číslo buttonu z indexu v tomto seznamu zíkáme jako index % 8.
+    Číslo layeru získáme jako index // 8.
+    Pokud je aktuálně zobrazen layer, ve kterém se karta nachází, zobrazí se karta na daném buttonu.
+
 ### Obrázky
     
 #### Zdroj obrázků
@@ -233,5 +242,6 @@
     (back.png) a prázdné pole (empty.png). Dále obsahuje 4 adresáře, kde každý adresář má jeden ze 4 možných suit_id,
     zapsané v desítkové soustavě. V každém z těchto adresářů je právě 8 obrázků karet (všechny ve stejném formátu),
     kde každý z obrázků je pojmenován podle value_id v desítkové soustavě, které je na obrázku vyobrazeno. Suit obrázku
-    karty odpovídá suitu adresáře, ve kterém se obrázek nachází.
+    karty odpovídá suitu adresáře, ve kterém se obrázek nachází. Navíc obsahuje jeden adresář s názvem suits, ve kterém
+    jsou uloženy pouze obrázky suitů (jméno obrázku suitu == jeho suit_id). V tomto adresáři musí být ve stejném formátu.
     

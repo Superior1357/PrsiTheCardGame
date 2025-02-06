@@ -22,8 +22,8 @@ class ImgArchiver:
     """
     its only purpose is to keep resized images in memory (so that garbage collector doesn't delete them)
     """
-    def __init__(self, pics_path: str, x_size: int, y_size: int,
-                 back_name: str = "back.png", empty_name: str = "empty.png", pics_format: str = ".jpg"):
+    def __init__(self, pics_path: str, x_size: int, y_size: int, back_name: str = "back.png",
+                 empty_name: str = "empty.png", pics_format: str = ".jpg", suit_pics_format: str = ".png"):
         """
         :param pics_path: a path to access a directory with images (similar to Zapoctovy_program/pics)
         :param x_size: desired width of card images
@@ -41,12 +41,16 @@ class ImgArchiver:
             ImageTk.PhotoImage(Image.open(f"{pics_path}/{empty_name}").resize((x_size, y_size))),  # adding "empty slot"
             ImageTk.PhotoImage(Image.open(f"{pics_path}/{back_name}").resize((x_size, y_size))) #adding back of cards
         ])
+        self.suit_images = [
+            ImageTk.PhotoImage(Image.open(f"{pics_path}/suits/{1 << (8 + reduced_suit)}{suit_pics_format}") \
+                               .resize((x_size//3, x_size//3))) for reduced_suit in range(4)
+        ] # suit_images[reduced_suit] == suit's resized image
 
     def get_image(self, card_id: int = 0x00, linear_card_id: int = None) -> ImageTk.PhotoImage:
         """
         :param card_id: of a card of which image is going to be returned
         :param linear_card_id: of a card of which image is going to be returned, preferred over card_id (if not None)
-        :return: image file of the desired card (or empty slot, not back of card)
+        :return: image object of the desired card (or empty slot, not back of card)
         """
         if linear_card_id is not None: # we have got the linear_id directly
             return self.images[linear_card_id]
@@ -56,9 +60,21 @@ class ImgArchiver:
             else: # we have to compute linear card_id from card_id
                 return self.images[compute_linear_id(card_id)]
 
+    def get_suit_image(self, suit_id: int = 0, reduced_suit_id: int = None) -> ImageTk.PhotoImage:
+        """
+        :param suit_id: see docs
+        :param reduced_suit_id: see docs
+        :return: image object of the desired suit
+        """
+        if reduced_suit_id is not None:
+            return self.suit_images[reduced_suit_id]
+        else: # we were not provided with the suit's linear id
+            reduced_suit = bit_scan1(suit_id >> 8)
+            return self.suit_images[reduced_suit]
+
     def get_back(self) -> ImageTk.PhotoImage:
         """
-        :return: image file corresponding to the image of back of a card
+        :return: image object corresponding to the image of back of a card
         """
         return self.images[33]
 
@@ -288,7 +304,6 @@ class TkinterGUI1:
         self.img_archiver = img_archiver
         self.root = root
         self.current_layer = 0 # the layer of cards that the user sees right now
-        self.actual_suit_icon = tkin.Label(text=return_suit(bit_scan1(self.actual_card >> 8))) # informing about top card's suit (because of svrsky - they change their suits)
         self.game_log = FakeGameLog() #in case no external game log is provided, we use FakeGameLog, which does nothing
         self.another_game = False #whether the game is supposed to continue or not
 
@@ -308,6 +323,8 @@ class TkinterGUI1:
             #labels:
         self.opponent_cards = [tkin.Label(root, image = img_archiver.get_back()) for _ in range(8)] # (max 8) backs of cards representing opponent's current card number
         self.on_turn_info = tkin.Label(root) # info about he's supposed to play right now (either the user or the opponent)
+        self.actual_suit_icon = tkin.Label(
+            image = self.img_archiver.get_suit_image(self.actual_card & 0xF00))  # informing about top card's suit (because of svrsky - they change their suits)
 
             #popup frame:
         self.info_frame = tkin.Frame(root, bg="lightblue", height = root.winfo_height()//2, width = root.winfo_width()//2) # info frame (popped up)
@@ -336,7 +353,7 @@ class TkinterGUI1:
         self.top_card_button.place(relx = 3 * 0.125, rely = 1.5 * 0.25)
 
         self.on_turn_info.place(relx = 0.75, rely = 0.5, anchor = "center")
-        self.actual_suit_icon.place(relx = 0.75, rely = 0.4, anchor = "center")
+        self.actual_suit_icon.place(relx = 2.5 * 0.125, rely = 0.5, anchor = "center")
 
         for i in range(4): self.layer_buttons[i].place(relx = 0.06 * i, rely = 0.69)
         for i in range(8): self.card_buttons[i].place(relx = 0.125 * i, rely = 0.74)
@@ -538,7 +555,7 @@ class TkinterGUI1:
                 else: # value == 0x002 (eso)
                     self.tasks_pending |= 0x04 # eso is the only allowed card to be played now
                     if player is not self: # the player is the opponent (the opponent has just played eso against the user)
-                        self.pass_button.place(relx=0, rely=0.5) # the user has the chance not to do anything (pass)
+                        self.pass_button.place(relx = 3.5 * 0.125, rely = 2.70 * 0.25, anchor="center") # the user has the chance not to do anything (pass)
                         self.root.update_idletasks()
                     else:
                         self.pass_button.place_forget() # if there is the pass button displayed, it has not been used, we have to remove it from the screen
@@ -565,7 +582,7 @@ class TkinterGUI1:
             """
             nonlocal self, new_actual_card_id
             self.actual_card = new_actual_card_id
-            self.actual_suit_icon.config(text=return_suit(bit_scan1(self.actual_card >> 8))) # icon's text is the actual suit's text
+            self.actual_suit_icon.config(image = self.img_archiver.get_suit_image(new_actual_card_id & 0xF00)) # icon's suit image is the actual suit's image
             self.root.update_idletasks()
 
         def compute_wait(time0: float, time1: float, minimal: float = self.minimal_delay) -> int:
@@ -623,7 +640,7 @@ class TkinterGUI1:
                 else: # the user has just won
                     self.game_log.write("the user has won\n")
                     self.tasks_pending |= 0xFF # game over
-                    self.popup_info(2) # inform the user about his victory
+                    self.root.after(1000, partial(self.popup_info,2)) # inform the user about his victory (after 1 s)
 
             else: # let the user play
                 if self.opponent.number_of_cards > 0: # the opponent has not won yet
@@ -637,7 +654,7 @@ class TkinterGUI1:
                 else: # the opponent has just won
                     self.game_log.write("the opponent has won\n")
                     self.tasks_pending |= 0xFF # game over
-                    self.popup_info(3) # informing the user about his loss
+                    self.root.after(1000, partial(self.popup_info,3)) # informing the user about his loss
 
         except RuntimeError: #not enough cards in decks (or anything not expected)
             self.handle_no_cards_in_decks()
