@@ -15,7 +15,8 @@
     V horní části se bude zobrazovat aktuální počet soupeřových karet (až do počtu 8). 
     Uprostřed obrazovky se nachází 2 balíčky karet - levý, do kterého se karty vkládají
                                                    - pravý, ze kterého se karty berou ("lízají").
-    Ve středové části se také vyskytují informace o tom, jaký hráč zrovna hraje a jaká barva je platná (kvůli svrškům).
+    Ve středové části se také vyskytují informace o tom, jaký hráč zrovna hraje (napravo od karet ve středu) a 
+    jaká barva je platná (kvůli svrškům)(nalevo od středu, obrázek suitu).
     Tlačítko "pass" se zobrazí pod levým balíčkem.
     V dolní části se zobrazují uživatelovy karty, které má uloženy v daném layeru. Současně se tam vyskytují 4 tlačítka, 
     pomocí kterých je možné layery přepínat.
