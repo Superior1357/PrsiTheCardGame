@@ -4,7 +4,8 @@
 
 ## Struktura programu
 
-    Program je logicky členěn na 3 části: 
+**Program je logicky členěn na 3 části:**
+
         část řídící - obstarává hrubé spouštění ostatních částí (+ jejich konfiguraci)
         tvořena souborem main.py (případně sandbox.py - tento slouží zejména k testování herní části)
 
@@ -17,33 +18,22 @@
         součástí je i algoritmus pro hraní hry jako takové (tzv. protivník (PCPlayer, opponent))
         tvořena balíčkem Game_modules; tvoří některé mechanismy objektu TkinterGUI1 v Graphics_modules.Objects
 
-## Používané externí balíčky
+### Obecný průběh programu
 
-**Mimo výše uvedené program využívá navíc následující balíčky z knihovny:**
-
-    tkinter - pomocí něj je budováno grafické rozhraní jako takové 
-
-    PIL - používán ke změně rozměrů používaných obrázků (aby se na obrzovce správně zobrazovaly), utváříme z něj 
-    obrázkové objekty, které vkládáme do tkinteru
-
-    functools - objekt partial: objekt partial se chová jako funkce, uchovává si ale vložené argumenty (využíváno pro 
-    správnou funčnost tkinter widgetů (např. Button), které vyžadují pro vykonání příkazu vložit funkci jako parametr)
-
-    time - funkce time: používáno k měření času (abychom zjistili, jestli je protivník dostatečně zpožděn)
-
-    random - funkce randint: náhodně vygeneruje hodnotu ze zadaného intervalu, používána při "hodu mincí" na začátku hry
-           - funkce shuffle: promíchá hodnoty v zadaném seznamu, používána k míchání karet
-    
-    gmpy2 - bitscan1 - funkce, která pro zadaný objekt (zde celé číslo) najde pozici prvního bitu (směrem od LSb a dané
-    pozice), který má hodnotu 1 (indexováno od 0), v případě, že žádný takový není, vrátí None (vše v konstantním čase)
+    Část řídící zpracuje všechna nastavení, provede všechny přípravy. Pokud se nejedná o sandboxové testování, 
+    tak předá další řízení uživatelské části, která uživatele (společně s herní částí) provede celou hrou. 
+    Uživatelská vrstva poté na konci hry předá řídící vrstvě veškeré výstupy, které pak řídící vrstva zpracuje.
+    Dle těchto výstupů buď program pokračuje dále, nebo končí.
 
 ## Struktury a funkce
 
 ### Graphics_modules.objects
 
+*zejména grafická vrstva (i s částí herní vrstvy)*
+
     Třída TkinterGUI1 - samotné grafické rozhraní, zaštiťuje veškerou komunikaci s uživatelem od počátku až po samotný
-    konec hry, je postaveno na tkinter; součástí je nejen grafická, ale i část herní části (tkinter plně oddělit 
-    tyto části nedovoluje)
+    konec hry, je postaveno na tkinter, důsledně kontroluje vstupy uživatele; součástí je nejen grafická, 
+    ale i část herní části (tkinter plně oddělit tyto části nedovoluje)
 
     Třída ImgArchiver - slouží k ukládání objektů PhotoImage (obrázků pro tkinter) do paměti + zprostředkovává přístup k nim,
     provádí změnu velikosti obrázků
@@ -51,6 +41,8 @@
     Třída FakeGameLog - pokud řídící část nepředá uživatelské části game_log, použije se tento (nic nedělající)
 
 ### Game_modules.objects
+
+*herní vrstva*
 
     Třída Decks - reprezentuje dva balíčky karet - jeden, do kterého je možné karty vkládat, a druhý, ze kterého je 
     možné karty brát ("lízat"), v současné implementaci: pokud v "lízacím" balíčku dojdou karty, automaticky se do něj
@@ -61,12 +53,53 @@
 
 ### Game_modules.functions
         
+*využívány herní i grafickou vrstvou*
 
-    
+    card_matches - kontroluje, zdali je za normální situace na danou top_card (kartu na vrchu balíčku) zahrát checked_card
+    (ta by na ni byla položena) dle pravidel hry prší
 
-## Identifikace karet
+    compute_id - z lineárního id suit a value vypočítá card_id (více viz. Identifikace karet, níže)
+
+    compute_linear_id - z card_id vypočítá linear_card_id (více viz. Identifikace karet, níže)
+
+    compute_addition - vypočítá "přídavek k cestě" pro value nějaké karty, využíváno herním algoritme 
+    (více viz. popis herního algoritmu)
+
+    return_value, return_suit, return_value_suit - navrátí dané hodnoty v lidské řeči
+
+    print_suit_value - vypíše dané hodnoty v lidské řeči
+
+    bit_list_generator - nejedná se o funkci, ale o generátor, projde pozice všech bitů, ve kterých je hodnota 1 
+    pro nějaké číslo (tj. prochází pozice 1 v zápisu čísla ve dvojkové soustavě)
+
+### Používané externí balíčky
+
+**Mimo výše uvedené program využívá navíc následující balíčky z knihovny:**
+
+    tkinter - pomocí něj je budováno grafické rozhraní jako takové 
+
+    PIL - používán ke změně rozměrů používaných obrázků (aby se na obrzovce správně zobrazovaly), utváříme z něj 
+    obrázkové objekty, které vkládáme do tkinteru
+
+    functools - třída partial: objekt partial se chová jako funkce, uchovává si ale vložené argumenty (využíváno pro 
+    správnou funčnost tkinter widgetů (např. Button), které vyžadují pro vykonání příkazu vložit funkci jako parametr)
+
+    time - funkce time: používáno k měření času (abychom zjistili, jestli je protivník dostatečně zpožděn)
+
+    random - funkce randint: náhodně vygeneruje hodnotu ze zadaného intervalu, používána při "hodu mincí" na začátku hry
+           - funkce shuffle: promíchá hodnoty v zadaném seznamu, používána k míchání karet
     
-**Základ:**
+    gmpy2 - bitscan1 - funkce, která pro zadaný objekt (zde celé číslo) najde pozici prvního bitu (směrem od LSb a dané
+    pozice), který má hodnotu 1 (indexováno od 0), v případě, že žádný takový není, vrátí None (vše v konstantním čase)
+    
+## Herní algoritmsus
+
+    Pro pochopení samotného herního algoritmu je nejdříve třeba pochopit způsoby, jakým jsou identifikovány jednotlivé 
+    karty a jejich suits/values. Posléze je vysvětlen algoritmus pro hraní prší jako takový.
+
+### Identifikace karet
+
+#### Základ
     
     Každá karta je jednoznačně identifikována svým "suit" a "value". V definičních seznamech odpovídá index daného
     suit/value svému "linear_id". To je ovšem využíváno pouze jako mezikrok.
@@ -86,7 +119,7 @@
 
     (dodefinováno: linear_no_card_id := 32)
 
-**Hlavní:**
+#### Hlavní identifikace
     
     Momentálně nejvíce využívaný způsob identifikace karet je následující:
     (tato sekce navazuje na předchozí "Identifikace karet - základ")
@@ -112,11 +145,59 @@
 
     (zápis 4352 v deítkové soustavě se v kódu vyskytuje zcela běžně)
 
-**zdroj obrázků:**
-    
-    https://www.oranzovestranky.cz/mariasky.php
+#### Zdůvodnění výhodnosti takovéto identifikace
 
-**význam stavů v TkinterGUI1:**
+    Tato identifikace nám umožňuje uložit všech 32 karet pouze do 4 B paměti (číslo bytu bude odpovídat 
+    reduced_suit_id a pozice jednotlivých bitů budou samotné values). Jelikož jsou všechny values pro nějaký suit 
+    unikátní mocniny 2, nebudou se v paměti překrývat. Pomocí bitové masky dokážeme zjistit v konstantním čase, 
+    zdali se v daném místě paměti nějaká karta nachází, či ne (bitové operace jsou navíc ty nejrychlejší možné). 
+    Získat informaci o pozici LSb v nějakém bytu také dokážeme v konstantním čase pomocí funkce bit_scan1. 
+    Karty (jejich card_ids) jsou navíc takto lépe porovnatelné (pomocí bitových masek).
+
+### Algoritmus pro hraní hry prší ("herní algoritmus")
+
+#### Obecný popis algoritmu
+
+    Algoritmus hry prší hráče PCPlayer se chová podle toho, jaké karty PCPlayer má a kolik karet má uživatel. To nám 
+    rozděluje algoritmus na 3 vrstvy:
+
+        vrstva 1 - uživatel má méně než 3 karty => je potřeba riskovat a co nejdříve zahrát sedmu, aby se uživateli 
+        počet karet navýšil (případně zahrát eso, aby alespoň uživatel nemohl hrát) (pokud je možných sedem/es více,
+        vybíráme nejlépe hodnocenou cestu přes nějakou kartu z nich)
+        
+        vrstva 2 - hraje se čistě podle ohodnocení cesty při zahrání dané karty (vybíráme nejlépe ohodnocenou cestu)
+
+        vrstva 3 - uživatel má více než 3 karty - je lepší ponechat si sedmy, esa či svršky "na horší časy", 
+        kdy se bude muset PCPlayer nějaké takové kartě bránit (toto kolo se PCPlayer bude snažit karty nehrát, 
+        pokud to nebude nevýhodné, vlastně se jedná o vrstvu 2 bez sedem, es či srvšků), 
+        pokud je ale vyhodnocení nejlepší cesty bez použití těchto karet jako prvních menší rovno 1.0, 
+        není taková cesta brána jako výhodná a přejde se na klasickou vrstvu 2 (kde již je možno užít eso či sedmu)
+
+    Pokud vrstvy 1 nebo 3 selžou nebo nenastanou (uživatel má právě 3 karty), použije se vrstva 2. Pokud vrstva 2 selže, 
+    algoritmus vrátí výsledek žádná karta.
+
+    Pokud může algoritmus zahrát buď jenom sedmu, nebo jen eso, projde pouze karty s daným value (eso/sedma).
+
+#### Ohodnocení cesty při použití nějaké karty
+
+    Algoritmus v současné implementaci využívá tzv. nespekulativní ohodnocení cesty - tj. předpokládá, že uživatel
+    nezarhraje žádnou kartu a PCPlayer si tedy vystačí pouze se znalostí vlastních karet. Vyhodnocení probíhá
+    průchodem do hloubky (s omezenou hloubkou), kdy na každé hladině se umístí nějaká karta (z omezeného počtu 
+    hráčových karet) umístitelná na kartu předchozí. Hodnota takové cesty se spočítá jako součet ohodnocení 
+    jednotlivých karet na cestě (v současné implementaci bez zvážení, na jaké hladině se dané karty vyskytují). 
+    Algoritmus vrací pouze ohodnocení nejlepší cesty při zahrání dané karty. Danou první kartu zahranou na cestě
+    nezapočítává (protože byla vybrána mimo tento algoritmus DFS).
+
+#### Diskuze o vhodnosti algoritmu
+
+    Algoritmus je plně postačující pro hru s průměrným uživatelem. Na druhou stranu, algoritmus nemusí najít vždy
+    nejvýhodnější řešení, protože nebere v úvahu možný uživatelův protitah. Navíc ohodnocení karet není podloženo žádným
+    statistickým šetřením, což by bylo nezbytné pro úplnou správnost. Takové metody jsou ovšem pro naše potřeby příliš
+    pokročilé. (Zatím se nebere vpotaz ani úroveň, ve které kartu při DFS přidáváme)
+
+## Dovysvětlení a jiné
+
+### Význam stavů v TkinterGUI1
 
     0x01 == 0000 0001 == uživatel právě vytáhl kartu ze self.draw_decks (self.draw_button změnil svůj image na danou
     kartu), čeká se, až uživatel vloží svou kartu do nějakého slotu
@@ -134,9 +215,25 @@
 
     0x40 == přehazování karet v decku
 
-    0x80 == nepoužitý stav 
-
     0xFF == konec hry
 
-    upozornění: použití nepoužitých stavů v současné implementaci také zamezuje zahrát uživateli kartu (a jiné)
+    0x80 == nepoužitý stav 
 
+    upozornění: použití nepoužitých stavů v současné implementaci také zamezuje zahrát uživateli kartu
+
+### Obrázky
+    
+#### Zdroj obrázků
+
+    https://www.oranzovestranky.cz/mariasky.php
+
+#### Adresář pics
+
+*pro správné fungování programu musí být v hlavním adresáři projektu i adresář pics, ve kterém jsou uloženy obrázky*
+
+    Jako příklad může fungovat současný adresář pics. Ten musí obsahovat 2 obrázky: zobrazující zadní stranu karty 
+    (back.png) a prázdné pole (empty.png). Dále obsahuje 4 adresáře, kde každý adresář má jeden ze 4 možných suit_id,
+    zapsané v desítkové soustavě. V každém z těchto adresářů je právě 8 obrázků karet (všechny ve stejném formátu),
+    kde každý z obrázků je pojmenován podle value_id v desítkové soustavě, které je na obrázku vyobrazeno. Suit obrázku
+    karty odpovídá suitu adresáře, ve kterém se obrázek nachází.
+    
