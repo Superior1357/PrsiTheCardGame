@@ -244,4 +244,17 @@
     kde každý z obrázků je pojmenován podle value_id v desítkové soustavě, které je na obrázku vyobrazeno. Suit obrázku
     karty odpovídá suitu adresáře, ve kterém se obrázek nachází. Navíc obsahuje jeden adresář s názvem suits, ve kterém
     jsou uloženy pouze obrázky suitů (jméno obrázku suitu == jeho suit_id). V tomto adresáři musí být ve stejném formátu.
+
+## Doporučení na vylepšení
+
+*Přestože je program funkční, pro dosažení dokonalosti je potřeba ještě mnoho práce.*
+
+### Co přidat v dalších verzích
+
+    Důsledněji zlepšit interoperabilitu (zajistit jistotu hladkého fungování i na jiných OS).
+    Zlepšit grafiku grafického rozhraní (zejména vyskakovací okno). 
+    Opravit bug, kdy při první hře jsou některé buttony zašedlé (pravděpodobně ale chyba tkinter).
+    Dát uživateli možnost volby nastavení (co se týče obtížnosti, zobrazení na obrazovce apod.).
+    Ptaní se na zamíchání karet, nedělat to automaticky.
+    Zlepšování herního algoritmu (výsledky programu v současnosti nemusí být vždy ideální).
     
