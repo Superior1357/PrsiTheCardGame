@@ -2,8 +2,8 @@
 
 ## Specifikace
 
-    program s uživatelem hraje hru podle pravidel hry prší (viz. docs/rules.md)
-    součástí je jednoduché grafické rozhraní, pomocí kterého hráč hru může hrát
+    program hraje s uživatelem hru podle pravidel hry prší (viz. docs/rules.md)
+    součástí je jednoduché grafické rozhraní, pomocí kterého může uživatel hru hrát
 
 ## Instalace a spuštění
 

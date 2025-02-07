@@ -58,7 +58,7 @@
 #### Vybrání karty v uživatelově decku
 
     Stačí na kartu kliknout levým tlačítkem. Pokud karta není barevně ohraničena, ohraničení zezelená.
-    Pokud je ohraničení zelené, zoranžoví. Pokud je oranžové, karta se "odvybere" (tedy barevné ohraničení zmizí).
+    Pokud je ohraničení zelené, zoranžoví se. Pokud je oranžové, zruší se "výběr karty" (tedy barevné ohraničení zmizí).
 
 #### Vložení karty do levého balíčku
 
@@ -72,17 +72,17 @@
     do všech layerů). To provede kliknutím na daný prázdný slot. Pokud daný slot nebude prázdný, prohodí se hráči karta
     na vrcholu balíčku s kartou na pozici tohoto slotu. Hráč musí tuto kartu umístit do nějakého prázdného slotu.
     POZOR! Pokud uživatel klikne na tento balíček a pravidla mu to umožňují, karta bude sejmuta, přestože bude mít 
-    vybranou zeleně nebo oranžově nějakou kartu (ta bude "odvybrána").
+    vybranou zeleně nebo oranžově nějakou kartu (její "výběr" bude poté zrušen).
 
 #### Prohazování a přemisťování hráčových karet 
 
     Klikneme na nějakou kartu v decku tak, aby zoranžověla. Poté uživatel může kliknout na libovolné místo ve svém decku
-    a karty se mu prohodí (případně se karta umístí na dané prázdný slot, je-li slot prázdný).
+    a karty se mu prohodí (případně se karta umístí na daný prázdný slot, je-li slot prázdný).
 
 ### Ovládání stisknutím klávesy
 
     <t> "take": pokud to pravidla dovolují, sejme kartu z balíčku pro "lízání" karet
-    <d> "deselect": pokud je vybrána nějaká karta, stisnutí <d> ji "odvybere"
+    <d> "deselect": pokud je vybrána nějaká karta, stisnutí <d> zruší její "výběr"
     <p> "play": pokud je vybrána karta a pravidla to umožňují, zahraje vybranou kartu
     <levá šipka> :zobrazí layer "nalevo" od současného
     <pravá šipka> :zobrazí layer "napravo" od současného

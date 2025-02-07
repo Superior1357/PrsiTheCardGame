@@ -90,7 +90,7 @@
     gmpy2 - bitscan1 - funkce, která pro zadaný objekt (zde celé číslo) najde pozici prvního bitu (směrem od LSb a dané
     pozice), který má hodnotu 1 (indexováno od 0), v případě, že žádný takový není, vrátí None (vše v konstantním čase)
     
-## Herní algoritmsus
+## Herní algoritmus
 
     Pro pochopení samotného herního algoritmu je nejdříve třeba pochopit způsoby, jakým jsou identifikovány jednotlivé 
     karty a jejich suits/values. Posléze je vysvětlen algoritmus pro hraní prší jako takový.
@@ -167,7 +167,7 @@
 
         vrstva 3 - uživatel má více než 3 karty - je lepší ponechat si sedmy, esa či svršky "na horší časy", 
         kdy se bude muset PCPlayer nějaké takové kartě bránit (toto kolo se PCPlayer bude snažit karty nehrát, 
-        pokud to nebude nevýhodné, vlastně se jedná o vrstvu 2 bez sedem, es či srvšků), 
+        pokud to nebude nevýhodné, vlastně se jedná o vrstvu 2 bez sedem, es či svršků), 
         pokud je ale vyhodnocení nejlepší cesty bez použití těchto karet jako prvních menší rovno 1.0, 
         není taková cesta brána jako výhodná a přejde se na klasickou vrstvu 2 (kde již je možno užít eso či sedmu)
 
@@ -179,7 +179,7 @@
 #### Ohodnocení cesty při použití nějaké karty
 
     Algoritmus v současné implementaci využívá tzv. nespekulativní ohodnocení cesty - tj. předpokládá, že uživatel
-    nezarhraje žádnou kartu a PCPlayer si tedy vystačí pouze se znalostí vlastních karet. Vyhodnocení probíhá
+    nezahraje žádnou kartu a PCPlayer si tedy vystačí pouze se znalostí vlastních karet. Vyhodnocení probíhá
     průchodem do hloubky (s omezenou hloubkou), kdy na každé hladině se umístí nějaká karta (z omezeného počtu 
     hráčových karet) umístitelná na kartu předchozí. Hodnota takové cesty se spočítá jako součet ohodnocení 
     jednotlivých karet na cestě, přičemž algoritmus pomocí "hloubkového faktoru" (depth_factor) mění jejich ohodnocení
@@ -224,7 +224,7 @@
 
     Karta je umístěna na nějakém layeru a její přesné umístění odpovídá jednomu z 8 buttonů (tzv. button_position).
     Její card_id je tedy uloženo v seznamu layer_cards pod id (číslo_layeru * 8) + číslo buttonu.
-    Číslo buttonu z indexu v tomto seznamu zíkáme jako index % 8.
+    Číslo buttonu z indexu v tomto seznamu získáme jako index % 8.
     Číslo layeru získáme jako index // 8.
     Pokud je aktuálně zobrazen layer, ve kterém se karta nachází, zobrazí se karta na daném buttonu.
 
